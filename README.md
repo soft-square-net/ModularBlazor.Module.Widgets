@@ -46,9 +46,12 @@ HTML fragments back. Editors change the widgets as one versioned settings docume
 | `GET /settings/history?page=&pageSize=` | `widgets.manage` | `{ items: [ { version, savedBy, savedAt, comment } ], page, pageSize, total }`, newest first |
 | `GET /settings/history/{version}` | `widgets.manage` | One saved version, as `GET /settings` |
 | `POST /settings/restore/{version}` | `widgets.manage` | Saves that version again as the newest; 404 if there is none |
+| `GET /posts/{post}/overrides` | `widgets.place` or `widgets.read` | What is switched off on one post: `{ postPublicId, version, hideAreas, hideWidgets, updatedAt, updatedBy }`; version 0 = nothing |
+| `PUT /posts/{post}/overrides` `{ version, hideAreas, hideWidgets }` | `widgets.place` | Only `post.sidebar` / `post.after-body` can be hidden; widget ids that are not in the current settings are dropped; nothing hidden removes the row. 400 invalid, 409 someone saved since |
+| `DELETE /posts/{post}/overrides` | `widgets.place` | Switches everything back on; safe to repeat (204) |
 | `GET /public/page?kind=&post=&section=&lang=` | anonymous (tenant from the host or `X-Tenant`) | The widgets of a page, below |
 
-The tenant of the admin calls comes from the token. Permissions: `widgets.read`, `widgets.manage`.
+The tenant of the admin calls comes from the token. Permissions: `widgets.read`, `widgets.manage`, `widgets.place` (places the ContentDesigner `widget-area` block and edits a post's overrides; not implied by `widgets.manage`). A saved override also publishes `widgets.changed.v1` with the extra field `postPublicId`, so Module.Site renews its cache. The public `page` answer already leaves out what the asked post switched off.
 
 ### The public page
 
@@ -141,7 +144,7 @@ up in review:
 The server part is the build output of `WebApi.Modules.Widgets.Web` (`bin/<Configuration>/net10.0`: every layer
 plus the private Mediator and Ardalis.Result). Zip it and upload it on the client's Host Modules page
 (`/host-modules`, as a platform admin), then activate it: the tenant migrations run per tenant, the routes are mapped
-under `/api/widgets`. Set `Widgets:ApiBaseUrl` to the gateway's address, and grant `widgets.read` / `widgets.manage`.
+under `/api/widgets`. Set `Widgets:ApiBaseUrl` to the gateway's address, and grant `widgets.read` / `widgets.manage` (and `widgets.place` to the people who design posts).
 
 The client parts are two assemblies, uploaded on the client's Client Modules page (`/client-modules`), the API
 client first: `soft.square.net.WebApi.Modules.Widgets.Client.dll` (hidden; other client modules may depend on it) and
@@ -193,7 +196,7 @@ a tag such as `v1.2.0`.
 وحدة **الودجات** للموقع العام: شريط جانبي وودجات للصفحة الرئيسية ومقالات ذات صلة، تُدار لكل مستأجر (tenant) في وثيقة
 إعدادات واحدة ذات إصدارات مع سجلّ وإمكانية الاستعادة. يطلب Module.Site من هذه الوحدة مرة لكل صفحة فيحصل على مقاطع HTML
 جاهزة ومُرمَّزة (بلا سكربت). المناطق: `home.after-list` و`home.sidebar` و`section.sidebar` و`tag.sidebar` و`post.sidebar`
-و`post.after-body`؛ والأنواع: `latest` و`section` و`related` و`text`. الصلاحيتان: `widgets.read` و`widgets.manage`.
+و`post.after-body`؛ والأنواع: `latest` و`section` و`related` و`text`. الصلاحيات: `widgets.read` و`widgets.manage` و`widgets.place` (وضع كتلة منطقة الودجات في المقال المصمَّم وإخفاء ودجات مقال بعينه).
 الودجة التي يفشل مصدرها تُحذف وحدها ولا تتأثر الصفحة. هذه هي المرحلة W1 (الخادم)؛ صفحات الإدارة في المرحلة W2.
 
 </div>

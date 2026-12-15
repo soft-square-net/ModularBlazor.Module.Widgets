@@ -1,5 +1,6 @@
 using soft.square.net.WebApi.Modules.Widgets.Core.Rendering;
 using soft.square.net.WebApi.Modules.Widgets.Core.Settings;
+using soft.square.net.WebApi.Modules.Widgets.UseCases.Overrides;
 using soft.square.net.WebApi.Modules.Widgets.UseCases.Settings;
 
 namespace soft.square.net.WebApi.Modules.Widgets.UseCases.Public;
@@ -17,7 +18,7 @@ public sealed record PublicPage(int Version, IReadOnlyDictionary<string, IReadOn
 /// </summary>
 public sealed record GetPublicPageQuery(string? Kind, string? Post, string? Section, string? Language) : IQuery<Result<PublicPage>>;
 
-public sealed class PublicHandlers(WidgetsSettingsReader reader, IWidgetSource source) : IQueryHandler<GetPublicPageQuery, Result<PublicPage>>
+public sealed class PublicHandlers(WidgetsSettingsReader reader, IWidgetSource source, IReadRepository<PostOverride> overrides) : IQueryHandler<GetPublicPageQuery, Result<PublicPage>>
 {
     public const string NoWidgetsPrefix = "No widgets: ";
 
@@ -33,10 +34,11 @@ public sealed class PublicHandlers(WidgetsSettingsReader reader, IWidgetSource s
         var section = Clean(query.Section);
 
         var current = await reader.CurrentAsync(ct);
+        var hidden = kind == WidgetAreas.KindPost ? await HiddenOnPostAsync(post, ct) : PostChoices.None;
         var wanted = new List<(string Area, Widget Widget)>();
         foreach (var area in WidgetAreas.ForKind(kind!))
-            if (current.Areas.TryGetValue(area, out var widgets))
-                wanted.AddRange((widgets ?? []).Where(w => w is { Enabled: true } && WidgetTypes.IsKnown(w.Type)).Select(w => (area, w)));
+            if (!hidden.HideAreas.Contains(area) && current.Areas.TryGetValue(area, out var widgets))
+                wanted.AddRange((widgets ?? []).Where(w => w is { Enabled: true } && WidgetTypes.IsKnown(w.Type) && !hidden.HideWidgets.Contains(w.Id)).Select(w => (area, w)));
         if (wanted.Count == 0) return Result<PublicPage>.NotFound(NoWidgetsPrefix + "nothing is configured for this page.");
 
         // The widgets fill in at the same time; one that fails is left out, the others stay.
@@ -51,6 +53,18 @@ public sealed class PublicHandlers(WidgetsSettingsReader reader, IWidgetSource s
         return areas.Count == 0
             ? Result<PublicPage>.NotFound(NoWidgetsPrefix + "no widget has anything to show on this page.")
             : new PublicPage(current.Version, areas);
+    }
+
+    /// <summary>What the post switches off. A failing read shows the widgets (a post's choice never breaks the page).</summary>
+    private async Task<PostChoices> HiddenOnPostAsync(string? post, CancellationToken ct)
+    {
+        if (PostIds.Clean(post) is not { } id) return PostChoices.None;
+        try
+        {
+            return await overrides.FirstOrDefaultAsync(new PostOverrideSpec(id, tracked: false), ct) is { } row ? row.Read() : PostChoices.None;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception) { return PostChoices.None; }
     }
 
     private async Task<string?> RenderAsync(Widget widget, string language, string? post, string? section, CancellationToken ct)

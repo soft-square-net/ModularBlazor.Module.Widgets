@@ -10,6 +10,7 @@ namespace soft.square.net.WebApi.Modules.Widgets.UnitTests.UseCases;
 public class PublicPageTests
 {
     private readonly IReadRepository<WidgetsPolicy> _reader = Substitute.For<IReadRepository<WidgetsPolicy>>();
+    private readonly IReadRepository<PostOverride> _overrides = Substitute.For<IReadRepository<PostOverride>>();
     private readonly IWidgetSource _source = Substitute.For<IWidgetSource>();
     private readonly TestClock _clock = new();
 
@@ -20,7 +21,7 @@ public class PublicPageTests
         if (saved is not null)
             _reader.FirstOrDefaultAsync(Arg.Any<ISpecification<WidgetsPolicy>>(), Arg.Any<CancellationToken>())
                 .Returns(WidgetsPolicy.Create(saved, "user-1", _clock.Now, null));
-        return new PublicHandlers(new WidgetsSettingsReader(_reader), _source);
+        return new PublicHandlers(new WidgetsSettingsReader(_reader), _source, _overrides);
     }
 
     private static Widget Latest(string id, bool enabled = true, int? limit = null, string title = "آخر الأخبار") => new()
@@ -182,5 +183,65 @@ public class PublicPageTests
         var result = await handler.Handle(new GetPublicPageQuery("home", null, null, "ar"), Ct);
 
         result.Value.Areas.Keys.ShouldBe([WidgetAreas.HomeSidebar]);
+    }
+
+    private void PostHides(string post, params string[] areasThenWidgets)
+    {
+        var areas = areasThenWidgets.Where(WidgetAreas.IsKnown).ToList();
+        var widgets = areasThenWidgets.Where(a => !WidgetAreas.IsKnown(a)).ToList();
+        _overrides.FirstOrDefaultAsync(Arg.Any<ISpecification<PostOverride>>(), Arg.Any<CancellationToken>())
+            .Returns(PostOverride.Create(post, new PostChoices(areas, widgets), "user-1", _clock.Now));
+    }
+
+    [Fact]
+    public async Task AnAreaAPostSwitchedOffIsLeftOutOfItsPage()
+    {
+        LatestReturns(new WidgetLink("Post", "/en/p"));
+        _source.RelatedAsync("en", "p1", "sec", 5, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<WidgetLink>?>([new WidgetLink("Related post", "/en/r")]));
+        PostHides("p1", WidgetAreas.PostSidebar);
+
+        var result = await Handler().Handle(new GetPublicPageQuery("post", "p1", "sec", "en"), Ct);
+
+        result.Value.Areas.Keys.ShouldBe([WidgetAreas.PostAfterBody]);
+    }
+
+    [Fact]
+    public async Task AWidgetAPostSwitchedOffIsSkippedAndThePageIs404WhenNothingIsLeft()
+    {
+        LatestReturns(new WidgetLink("Post", "/en/p"));
+        _source.RelatedAsync("en", "p1", null, 5, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<WidgetLink>?>([new WidgetLink("Related post", "/en/r")]));
+        PostHides("p1", "latest-post", "related-post");
+
+        var result = await Handler().Handle(new GetPublicPageQuery("post", "p1", null, "en"), Ct);
+
+        result.Status.ShouldBe(ResultStatus.NotFound);
+        result.Errors.Single().ShouldStartWith(PublicHandlers.NoWidgetsPrefix);
+    }
+
+    [Fact]
+    public async Task APostsChoiceIsNotEvenReadForOtherPageKinds()
+    {
+        LatestReturns(new WidgetLink("Post", "/en/p"));
+        PostHides("p1", WidgetAreas.PostSidebar);
+
+        var home = await Handler().Handle(new GetPublicPageQuery("home", null, null, "en"), Ct);
+
+        home.Value.Areas.Keys.ShouldBe([WidgetAreas.HomeSidebar]);
+        await _overrides.DidNotReceiveWithAnyArgs().FirstOrDefaultAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task AnOverrideThatCannotBeReadShowsTheWidgets()
+    {
+        LatestReturns(new WidgetLink("Post", "/en/p"));
+        _overrides.FirstOrDefaultAsync(Arg.Any<ISpecification<PostOverride>>(), Arg.Any<CancellationToken>())
+            .Returns<PostOverride?>(_ => throw new InvalidOperationException("database is down"));
+
+        var result = await Handler().Handle(new GetPublicPageQuery("post", "p1", null, "en"), Ct);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.Areas.Keys.ShouldContain(WidgetAreas.PostSidebar);
     }
 }

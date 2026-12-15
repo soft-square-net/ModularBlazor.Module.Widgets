@@ -21,6 +21,7 @@ public sealed class WidgetsDbContext(DbContextOptions<WidgetsDbContext> options,
 
     public DbSet<WidgetsPolicy> Policies => Set<WidgetsPolicy>();
     public DbSet<WidgetsPolicyVersion> PolicyVersions => Set<WidgetsPolicyVersion>();
+    public DbSet<PostOverride> PostOverrides => Set<PostOverride>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());

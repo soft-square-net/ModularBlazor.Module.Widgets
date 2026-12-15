@@ -168,6 +168,98 @@
         }
       }
     },
+    "/api/widgets/posts/{postPublicId}/overrides": {
+      "get": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "The areas and widgets switched off on one post (version 0 when nothing is).",
+        "operationId": "Widgets_GetPostOverrides",
+        "parameters": [
+          {
+            "name": "postPublicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostOverrideDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Save what is switched off on a post (400 when invalid, 409 when someone saved since). Nothing hidden removes it.",
+        "operationId": "Widgets_SavePostOverrides",
+        "parameters": [
+          {
+            "name": "postPublicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostOverrideDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Remove the post's overrides.",
+        "operationId": "Widgets_DeletePostOverrides",
+        "parameters": [
+          {
+            "name": "postPublicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/widgets/public/page": {
       "get": {
         "tags": [
@@ -222,6 +314,83 @@
   },
   "components": {
     "schemas": {
+      "OverrideSave": {
+        "required": [
+          "version",
+          "hideAreas",
+          "hideWidgets"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hideAreas": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "hideWidgets": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PostOverrideDto": {
+        "required": [
+          "postPublicId",
+          "version",
+          "hideAreas",
+          "hideWidgets",
+          "updatedAt",
+          "updatedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "postPublicId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hideAreas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hideWidgets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PublicPage": {
         "required": [
           "version",
@@ -471,6 +640,9 @@
   "tags": [
     {
       "name": "Settings"
+    },
+    {
+      "name": "Posts"
     },
     {
       "name": "Public"

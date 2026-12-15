@@ -168,4 +168,53 @@ public sealed class WidgetsDataTests : IDisposable
         public TenantInfo? Tenant { get; } = new(id, id, TenantStatus.Active, [], "", "");
         public string? ResolvedBy => "test";
     }
+
+    [Fact]
+    public async Task StoresAPostsChoicesOncePerTenantAndPostAndKeepsTenantsApart()
+    {
+        await using (var context = _database.For("acme"))
+        {
+            var repo = new EfRepository<PostOverride>(context);
+            await repo.AddAsync(PostOverride.Create("p1", new PostChoices([WidgetAreas.PostSidebar], ["w1"]), "user-1", Now), Ct);
+            await repo.AddAsync(PostOverride.Create("p2", new PostChoices([], ["w2"]), "user-1", Now), Ct);
+        }
+        await using (var other = _database.For("globex"))
+            await new EfRepository<PostOverride>(other).AddAsync(PostOverride.Create("p1", new PostChoices([WidgetAreas.PostAfterBody], []), "user-9", Now), Ct);
+
+        await using var acme = _database.For("acme");
+        var found = await new EfRepository<PostOverride>(acme).FirstOrDefaultAsync(new PostOverrideSpec("p1", tracked: false), Ct);
+
+        found.ShouldNotBeNull();
+        found.TenantId.ShouldBe("acme");
+        found.Read().HideAreas.ShouldBe([WidgetAreas.PostSidebar]);
+        found.Read().HideWidgets.ShouldBe(["w1"]);
+        (await acme.PostOverrides.CountAsync(Ct)).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task APostsChoicesCanBeSavedAgainAndDeleted()
+    {
+        await using (var context = _database.For("acme"))
+            await new EfRepository<PostOverride>(context).AddAsync(PostOverride.Create("p1", new PostChoices([WidgetAreas.PostSidebar], []), "user-1", Now), Ct);
+
+        await using (var context = _database.For("acme"))
+        {
+            var repo = new EfRepository<PostOverride>(context);
+            var row = await repo.FirstOrDefaultAsync(new PostOverrideSpec("p1", tracked: true), Ct);
+            row!.Save(1, new PostChoices([], ["w1"]), "user-2", Now);
+            await repo.UpdateAsync(row, Ct);
+        }
+
+        await using (var context = _database.For("acme"))
+        {
+            var repo = new EfRepository<PostOverride>(context);
+            var row = await repo.FirstOrDefaultAsync(new PostOverrideSpec("p1", tracked: true), Ct);
+            row!.Version.ShouldBe(2);
+            row.Read().HideWidgets.ShouldBe(["w1"]);
+            await repo.DeleteAsync(row, Ct);
+        }
+
+        await using var last = _database.For("acme");
+        (await last.PostOverrides.CountAsync(Ct)).ShouldBe(0);
+    }
 }

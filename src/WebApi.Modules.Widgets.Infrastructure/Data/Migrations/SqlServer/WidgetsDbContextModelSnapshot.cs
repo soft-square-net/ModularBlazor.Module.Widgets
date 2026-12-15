@@ -87,6 +87,50 @@ namespace soft.square.net.WebApi.Modules.Widgets.Infrastructure.Data.Migrations.
                     b.ToTable("integration_outbox", "widgets");
                 });
 
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Widgets.Core.Settings.PostOverride", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Document")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PostPublicId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "PostPublicId")
+                        .IsUnique();
+
+                    b.ToTable("post_overrides", "widgets");
+                });
+
             modelBuilder.Entity("soft.square.net.WebApi.Modules.Widgets.Core.Settings.WidgetsPolicy", b =>
                 {
                     b.Property<int>("Id")
