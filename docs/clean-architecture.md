@@ -9,28 +9,29 @@ ModularBlazor runtime module is: an assembly set that the host loads into a coll
 ```
 src/
   WebApi.Modules.Widgets.Core/            Core       (ModuleLayer Domain)
-    NoteAggregate/Note.cs                    the aggregate: state, rules (DomainException), private setters
-    NoteAggregate/Specifications/            NoteByIdSpec, NotesPageSpec, NoteSearchSpec
+    Settings/WidgetsPolicy.cs                the aggregate: current version + history rows, rules (DomainException)
+    Settings/WidgetSettings.cs               the settings document, its validation and the starter (Widget, WidgetOptions)
+    Settings/WidgetAreas.cs WidgetTypes.cs   the closed lists
+    Rendering/WidgetHtml.cs                  widget -> encoded HTML fragment (pure)
   WebApi.Modules.Widgets.UseCases/        UseCases   (ModuleLayer Application)
     WidgetsPermissions.cs WidgetsOptions.cs ResultExtensions.cs
     Behaviors/LoggingBehavior.cs             Mediator pipeline behaviour
-    Notes/NoteDto.cs                         DTOs and helpers the note use cases share
-    Notes/Create/CreateNote.cs               CreateNoteCommand and CreateNoteHandler
-    Notes/Edit/  Notes/Delete/  Notes/GetById/  Notes/List/  Notes/Search/
+    Settings/                                get, save, history, restore (command/query + handler each)
+    Public/                                  GetPublicPageQuery and IWidgetSource (Content/Seo, implemented in Infrastructure)
+    Events/WidgetsEvents.cs                  widgets.changed.v1
   WebApi.Modules.Widgets.Infrastructure/  Infrastructure
-    Data/WidgetsDbContext.cs              a TenantDbContext (schema "widgets", tenant filter, domain events)
-    Data/Config/NoteConfiguration.cs         one IEntityTypeConfiguration per entity
+    Data/WidgetsDbContext.cs              a TenantDbContext (schema "widgets", tenant filter, outbox)
+    Data/Config/                             one IEntityTypeConfiguration per entity
+    Data/WidgetsHistory.cs                   the history read model
+    Http/HttpWidgetSource.cs                 Content lists and Seo related through the gateway
     Data/Migrations/<Provider>/              one migration set per database engine
     InfrastructureServiceExtensions.cs       AddInfrastructureServices()
   WebApi.Modules.Widgets.Web/             Web: the entry assembly and composition root (ModuleLayer Module)
     WidgetsModule.cs                      IRuntimeModule: manifest, permissions, settings, ConfigureServices
     Configurations/                          ServiceConfigs (all registrations), MediatorConfig
     WidgetsRoutes.cs                      the only ICarterModule: the route table
-    Notes/                                   one endpoint class per route (REPR)
+    Settings/ Public/                        one endpoint class per route (REPR)
     Extensions/                              ResultExtensions (Result -> HTTP), WidgetsProblemsFilter
-tests/
-  WebApi.Modules.Widgets.UnitTests/       Core rules; UseCases handlers with NSubstitute
-  WebApi.Modules.Widgets.IntegrationTests/ the DbContext, mapping and specifications on SQLite
 ```
 
 | Layer | Holds | Knows about |
@@ -79,31 +80,22 @@ Core  <-  UseCases  <-  Web
 
 ## Adding a feature
 
-A new action on notes, say "pin":
+A new action, say a widget type "tags" (the closed lists are in `WidgetTypes` and `WidgetAreas`):
 
-1. **Core**: the rule on the aggregate, `Note.Pin(now)`, throwing `DomainException` when not allowed. A new query
-   shape is a specification in `NoteAggregate/Specifications`.
-2. **UseCases**: a folder `Notes/Pin/` with `PinNoteCommand` (`ICommand<Result<NoteDto>>`) and `PinNoteHandler`.
+1. **Core**: the type in `WidgetTypes`, its option rules in `Widget.Validate`, its HTML in `WidgetHtml`. A new query
+   shape is a specification next to the aggregate.
+2. **UseCases**: the data it needs behind `IWidgetSource` (a method), and its case in `PublicHandlers.RenderAsync`.
    Add a permission to `WidgetsPermissions` if it needs a new one.
-3. **Web**: `Notes/Pin.cs`, an `IEndpoint` with a static `HandleAsync` that sends the command and returns
-   `Results<Ok<T>, ProblemHttpResult>`; then one line in `WidgetsRoutes`. Name it `Widgets_PinNote`: generated
+3. **Web**: for a new route, an `IEndpoint` class with a static `Map` that sends the command and returns
+   `Results<Ok<T>, ProblemHttpResult>`; then one line in `WidgetsRoutes`. Name it `Widgets_<Operation>`: generated
    clients take their method names from it.
 4. **Infrastructure**, if the model changed: the mapping in `Data/Config`, then a migration for every provider (see
-   the README) and `dotnet ef migrations has-pending-model-changes` per provider.
-5. **Client**: export the OpenAPI document again (README, "Building") and build: `WidgetsClient` gains
-   `PinNoteAsync`. Use it from a page in `Module.Widgets` (pages inherit `WidgetsPageBase`: `Api`, `RunAsync`,
-   readable errors).
-6. **Tests**: the rule in `UnitTests/Core`, the handler in `UnitTests/UseCases`, a new mapping or specification in
+   the README) and `dotnet ef migrations has-pending-model-changes` per provider. The settings document is JSON, so a
+   new type or option does not change the schema.
+5. **Client**: export the OpenAPI document again (README, "Building") and build: `WidgetsClient` gains the method. Use
+   it from a page in `Module.Widgets` (pages inherit `WidgetsPageBase`: `Api`, `RunAsync`, readable errors).
+6. **Tests**: the rule in `UnitTests/Core`, the handler in `UnitTests/UseCases`, a new mapping or source call in
    `IntegrationTests`.
-
-A new aggregate gets its own `<Name>Aggregate` folder in Core, a resource folder in UseCases and in Web, a `DbSet`
-and a configuration in Infrastructure, and a migration.
 
 Handlers are found by the Mediator source generator at compile time; there is nothing to register. Services that
 several handlers share are registered in `ServiceConfigs`.
-
-## Replacing the example
-
-Delete `Core/NoteAggregate`, `UseCases/Notes`, `Web/Notes`, `Infrastructure/Data/Config/NoteConfiguration.cs`, the
-`Notes` DbSet, the migrations and the note tests; add your aggregate the way the notes are built, update the
-permissions, the manifest's description and settings, and add an initial migration per provider.

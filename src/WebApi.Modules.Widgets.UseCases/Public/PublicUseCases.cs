@@ -1,0 +1,85 @@
+using soft.square.net.WebApi.Modules.Widgets.Core.Rendering;
+using soft.square.net.WebApi.Modules.Widgets.Core.Settings;
+using soft.square.net.WebApi.Modules.Widgets.UseCases.Settings;
+
+namespace soft.square.net.WebApi.Modules.Widgets.UseCases.Public;
+
+/// <summary>One widget of a public page: its id and type, and its finished HTML fragment.</summary>
+public sealed record PublicWidget(string Id, string Type, string Html);
+
+/// <summary>The widgets of a public page: the settings version and, for each area of the page kind that has one, its widgets.</summary>
+public sealed record PublicPage(int Version, IReadOnlyDictionary<string, IReadOnlyList<PublicWidget>> Areas);
+
+/// <summary>
+/// The widgets of a public page (anonymous). <paramref name="Kind"/> is home, section, tag or post; <paramref name="Post"/>
+/// the post's public id (post pages); <paramref name="Section"/> its (or the page's) section term; <paramref name="Language"/>
+/// the page's language. Not found: no widgets on this page (the detail starts with <see cref="PublicHandlers.NoWidgetsPrefix"/>).
+/// </summary>
+public sealed record GetPublicPageQuery(string? Kind, string? Post, string? Section, string? Language) : IQuery<Result<PublicPage>>;
+
+public sealed class PublicHandlers(WidgetsSettingsReader reader, IWidgetSource source) : IQueryHandler<GetPublicPageQuery, Result<PublicPage>>
+{
+    public const string NoWidgetsPrefix = "No widgets: ";
+
+    public async ValueTask<Result<PublicPage>> Handle(GetPublicPageQuery query, CancellationToken ct)
+    {
+        var kind = query.Kind?.Trim().ToLowerInvariant();
+        if (!WidgetAreas.IsKnownKind(kind))
+            return Result<PublicPage>.Invalid(new ValidationError($"The page kind is one of: {string.Join(", ", WidgetAreas.Kinds)}."));
+        var language = query.Language?.Trim();
+        if (!WidgetSettings.IsLanguage(language))
+            return Result<PublicPage>.Invalid(new ValidationError("Send the page's language (lang), like ar or en."));
+        var post = Clean(query.Post);
+        var section = Clean(query.Section);
+
+        var current = await reader.CurrentAsync(ct);
+        var wanted = new List<(string Area, Widget Widget)>();
+        foreach (var area in WidgetAreas.ForKind(kind!))
+            if (current.Areas.TryGetValue(area, out var widgets))
+                wanted.AddRange((widgets ?? []).Where(w => w is { Enabled: true } && WidgetTypes.IsKnown(w.Type)).Select(w => (area, w)));
+        if (wanted.Count == 0) return Result<PublicPage>.NotFound(NoWidgetsPrefix + "nothing is configured for this page.");
+
+        // The widgets fill in at the same time; one that fails is left out, the others stay.
+        var rendered = await Task.WhenAll(wanted.Select(w => RenderAsync(w.Widget, language!, post, section, ct)));
+        var areas = new Dictionary<string, IReadOnlyList<PublicWidget>>();
+        foreach (var area in WidgetAreas.ForKind(kind!))
+        {
+            var shown = wanted.Select((w, i) => (w, html: rendered[i])).Where(x => x.w.Area == area && x.html is not null)
+                .Select(x => new PublicWidget(x.w.Widget.Id, x.w.Widget.Type, x.html!)).ToList();
+            if (shown.Count > 0) areas[area] = shown;
+        }
+        return areas.Count == 0
+            ? Result<PublicPage>.NotFound(NoWidgetsPrefix + "no widget has anything to show on this page.")
+            : new PublicPage(current.Version, areas);
+    }
+
+    private async Task<string?> RenderAsync(Widget widget, string language, string? post, string? section, CancellationToken ct)
+    {
+        try
+        {
+            var limit = widget.Options?.Limit is { } l ? Math.Clamp(l, WidgetSettings.MinLimit, WidgetSettings.MaxLimit) : WidgetSettings.DefaultLimit;
+            switch (widget.Type)
+            {
+                case WidgetTypes.Text:
+                    return WidgetHtml.Text(widget, language);
+                case WidgetTypes.Latest:
+                case WidgetTypes.Section:
+                {
+                    var links = await source.LatestAsync(language, Clean(widget.Options?.TermId), limit, post, ct);
+                    return links is null ? null : WidgetHtml.Links(widget, language, links);
+                }
+                case WidgetTypes.Related:
+                {
+                    var links = await source.RelatedAsync(language, post, section, limit, ct);
+                    return links is null ? null : WidgetHtml.Links(widget, language, links);
+                }
+                default:
+                    return null;
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception) { return null; } // a widget never fails the page
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

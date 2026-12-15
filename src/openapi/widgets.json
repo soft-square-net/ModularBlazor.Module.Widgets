@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Widgets",
-    "description": "Widgets: notes per tenant (the template's example; replace with the module's own features).",
+    "description": "Widgets of the public site: a tenant-managed sidebar, home widgets and related posts. Versioned settings with history, and the finished HTML fragments Module.Site puts in its pages.",
     "version": "0.1.0"
   },
   "servers": [
@@ -11,149 +11,20 @@
     }
   ],
   "paths": {
-    "/api/widgets/notes": {
+    "/api/widgets/settings": {
       "get": {
         "tags": [
-          "Notes"
+          "Settings"
         ],
-        "summary": "One page of notes, newest first.",
-        "operationId": "Widgets_ListNotes",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 1
-            }
-          },
-          {
-            "name": "pageSize",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 20
-            }
-          }
-        ],
+        "summary": "The tenant's widgets: each area's ordered widgets (version 0 is the starter).",
+        "operationId": "Widgets_GetSettings",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NotePage"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Notes"
-        ],
-        "operationId": "Widgets_CreateNote",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewNote"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NoteDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/widgets/notes/search": {
-      "get": {
-        "tags": [
-          "Notes"
-        ],
-        "summary": "Notes whose title or body contains the text (at least 2 characters), ignoring case.",
-        "operationId": "Widgets_SearchNotes",
-        "parameters": [
-          {
-            "name": "text",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 1
-            }
-          },
-          {
-            "name": "pageSize",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 20
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NotePage"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/widgets/notes/{id}": {
-      "get": {
-        "tags": [
-          "Notes"
-        ],
-        "operationId": "Widgets_GetNote",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NoteDto"
+                  "$ref": "#/components/schemas/WidgetsSettingsDto"
                 }
               }
             }
@@ -162,26 +33,15 @@
       },
       "put": {
         "tags": [
-          "Notes"
+          "Settings"
         ],
-        "operationId": "Widgets_EditNote",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
+        "summary": "Save the widgets as a new version (400 when invalid, 409 when someone saved since).",
+        "operationId": "Widgets_SaveSettings",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NoteEdit"
+                "$ref": "#/components/schemas/SettingsSave"
               }
             }
           },
@@ -193,21 +53,65 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NoteDto"
+                  "$ref": "#/components/schemas/WidgetsSettingsDto"
                 }
               }
             }
           }
         }
-      },
-      "delete": {
+      }
+    },
+    "/api/widgets/settings/history": {
+      "get": {
         "tags": [
-          "Notes"
+          "Settings"
         ],
-        "operationId": "Widgets_DeleteNote",
+        "summary": "Who changed the widgets, and when.",
+        "operationId": "Widgets_ListSettingsHistory",
         "parameters": [
           {
-            "name": "id",
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetsVersionPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/widgets/settings/history/{version}": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "One saved version of the widgets.",
+        "operationId": "Widgets_GetSettingsVersion",
+        "parameters": [
+          {
+            "name": "version",
             "in": "path",
             "required": true,
             "schema": {
@@ -215,20 +119,102 @@
               "type": "integer",
               "format": "int32"
             }
-          },
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetsSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/widgets/settings/restore/{version}": {
+      "post": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Restore an earlier version: it is saved again as the newest, so the history only grows.",
+        "operationId": "Widgets_RestoreSettings",
+        "parameters": [
           {
             "name": "version",
-            "in": "query",
+            "in": "path",
             "required": true,
             "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": "integer",
               "format": "int32"
             }
           }
         ],
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetsSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/widgets/public/page": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "The widgets of a public page, as finished HTML fragments per area.",
+        "operationId": "Widgets_GetPublicPage",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "post",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPage"
+                }
+              }
+            }
           }
         }
       }
@@ -236,68 +222,51 @@
   },
   "components": {
     "schemas": {
-      "NewNote": {
+      "PublicPage": {
         "required": [
-          "title",
-          "body"
+          "version",
+          "areas"
         ],
         "type": "object",
         "properties": {
-          "title": {
-            "type": "string"
+          "version": {
+            "type": "integer",
+            "format": "int32"
           },
-          "body": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "areas": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PublicWidget"
+              }
+            }
           }
         }
       },
-      "NoteDto": {
+      "PublicWidget": {
         "required": [
           "id",
-          "title",
-          "body",
-          "createdBy",
-          "createdAt",
-          "updatedAt",
-          "version"
+          "type",
+          "html"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "title": {
             "type": "string"
           },
-          "body": {
+          "type": {
             "type": "string"
           },
-          "createdBy": {
+          "html": {
             "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },
-      "NoteEdit": {
+      "SettingsSave": {
         "required": [
           "version",
-          "title",
-          "body"
+          "areas"
         ],
         "type": "object",
         "properties": {
@@ -305,10 +274,19 @@
             "type": "integer",
             "format": "int32"
           },
-          "title": {
-            "type": "string"
+          "areas": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Widget"
+              }
+            }
           },
-          "body": {
+          "comment": {
             "type": [
               "null",
               "string"
@@ -316,7 +294,94 @@
           }
         }
       },
-      "NotePage": {
+      "Widget": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "options": {
+            "$ref": "#/components/schemas/WidgetOptions"
+          }
+        }
+      },
+      "WidgetOptions": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "termId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "WidgetsSettingsDto": {
+        "required": [
+          "version",
+          "areas",
+          "updatedAt",
+          "updatedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "areas": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Widget"
+              }
+            }
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "WidgetsVersionPage": {
         "required": [
           "items",
           "page",
@@ -328,7 +393,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/NoteDto"
+              "$ref": "#/components/schemas/WidgetsVersionSummary"
             }
           },
           "page": {
@@ -342,6 +407,34 @@
           "total": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "WidgetsVersionSummary": {
+        "required": [
+          "version",
+          "savedBy",
+          "savedAt",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "savedBy": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       }
@@ -377,7 +470,10 @@
   ],
   "tags": [
     {
-      "name": "Notes"
+      "name": "Settings"
+    },
+    {
+      "name": "Public"
     }
   ]
 }

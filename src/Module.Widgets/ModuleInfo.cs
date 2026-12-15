@@ -1,8 +1,11 @@
 using soft.square.net.ModularBlazor.Abstractions;
+using soft.square.net.ModularBlazor.Abstractions.Shell;
 
-// Default settings of this client module: read by the WebApi's client-modules core module when the file is uploaded.
-// Open to every signed-in user: what each one may do is decided by the API (widgets.* permissions in the user's
-// tenant), and the page shows its answer. The API is tenant-bound, so sign in to a tenant to use it.
+// The admin pages of Widgets (phase W2): the editor of the widgets in each area of the public site, and the history of
+// its versions with restore. Open to every signed-in user: the API decides (widgets.read to look, widgets.manage to
+// change) and the pages show its answer.
 [assembly: ClientModule(Name = "Widgets", Layout = "default", RoutePrefixes = new[] { "widgets" },
-    Dependencies = new[] { "WebApi.Modules.Widgets.Client" }, Styles = new[] { "widgets.css" },
-    NavTitle = "Widgets", NavHref = "widgets", NavOrder = 50)]
+    Dependencies = new[] { "WebApi.Modules.Widgets.Client" }, Styles = new[] { "widgets.css" })]
+
+// One entry in the main menu (a Lucide icon); the pages link to each other with a tab bar. i18n/ar.json translates it.
+[assembly: MenuLink("widgets", "Widgets", "widgets", Icon = "layout-panel-left", Order = 55)]

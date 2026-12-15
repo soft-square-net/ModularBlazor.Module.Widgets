@@ -1,15 +1,28 @@
-/* Module.Widgets: layout around MudTail's components. Colours come from the --mud-palette-* tokens of Layouts.Default. */
-.mn-page { padding-block: 8px 32px; }
-.mn-header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
-.mn-header h1 { margin: 0 0 4px; }
-.mn-header p { max-width: 72ch; margin: 0; }
-.mn-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-.mn-inline { margin: 0; min-width: 220px; }
-.mn-muted { color: var(--mud-palette-text-secondary); }
-.mn-error { color: var(--mud-palette-error); }
-.mn-card { padding: 20px; margin-bottom: 16px; border-radius: var(--mud-default-borderradius, 8px); }
-.mn-card h2 { margin: 0 0 12px; }
-.mn-form { display: grid; gap: 4px; }
-.mn-body { min-height: 8em; resize: vertical; font: inherit; }
-.mn-row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.mn-pager { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: flex-end; margin-top: 12px; }
+/* Module.Widgets: layout around MudTail's components. Colours come from the --mud-palette-* tokens.
+   Right-to-left ready: logical properties only (block/inline, start/end), so Arabic mirrors by itself. */
+.wd-page { padding-block: 8px 32px; }
+.wd-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-block-end: 16px; border-block-end: 1px solid var(--mud-palette-lines-default); }
+.wd-tab { padding: 8px 14px; color: var(--mud-palette-text-secondary); text-decoration: none; border-block-end: 2px solid transparent; }
+.wd-tab:hover { color: var(--mud-palette-text-primary); }
+.wd-tab--active { color: var(--mud-palette-primary); border-block-end-color: var(--mud-palette-primary); }
+.wd-header { margin-block-end: 16px; }
+.wd-header p { max-inline-size: 80ch; margin: 0 0 4px; }
+.wd-muted { color: var(--mud-palette-text-secondary); }
+.wd-error { color: var(--mud-palette-error); white-space: pre-line; }
+.wd-card { padding: 20px; margin-block-end: 16px; border-radius: var(--mud-default-borderradius, 8px); }
+.wd-card h2 { margin-block: 0 12px; margin-inline: 0; }
+.wd-code { font-family: ui-monospace, monospace; font-size: 0.85rem; }
+.wd-widget { padding: 12px; margin-block-end: 12px; border: 1px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius, 8px); }
+.wd-widget--off { opacity: 0.6; }
+.wd-widget-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block-end: 8px; }
+.wd-spacer { flex: 1; }
+.wd-type { inline-size: auto; min-inline-size: 9em; }
+.wd-check { display: flex; gap: 6px; align-items: center; }
+.wd-grid { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.wd-lines { min-block-size: 5em; resize: block; font: inherit; }
+.wd-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block-start: 8px; }
+.wd-table { inline-size: 100%; border-collapse: collapse; }
+.wd-table th, .wd-table td { padding: 6px 8px; text-align: start; border-block-end: 1px solid var(--mud-palette-lines-default); vertical-align: middle; }
+.wd-row-actions { white-space: nowrap; }
+.wd-summary { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 0.85rem; margin: 0; }
+.wd-pager { display: flex; gap: 12px; align-items: center; justify-content: flex-end; margin-block-start: 12px; }

@@ -1,5 +1,6 @@
 using Carter;
-using Notes = soft.square.net.WebApi.Modules.Widgets.Web.Notes;
+using Public = soft.square.net.WebApi.Modules.Widgets.Web.Public;
+using Settings = soft.square.net.WebApi.Modules.Widgets.Web.Settings;
 
 namespace soft.square.net.WebApi.Modules.Widgets.Web;
 
@@ -12,14 +13,16 @@ public sealed class WidgetsRoutes : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)
     {
-        // Problem details for domain rules and lost races, on the module's own group (module code, unloads with it).
-        var notes = app.MapGroup("/notes").WithTags("Notes").AddEndpointFilter<WidgetsProblemsFilter>();
+        // Problem details for domain rules and lost races, on the module's own groups (module code, unloads with it).
+        var settings = app.MapGroup("/settings").WithTags("Settings").AddEndpointFilter<WidgetsProblemsFilter>();
+        Settings.Get.Map(settings);
+        Settings.Save.Map(settings);
+        Settings.ListHistory.Map(settings);
+        Settings.GetVersion.Map(settings);
+        Settings.Restore.Map(settings);
 
-        Notes.List.Map(notes);
-        Notes.Search.Map(notes);
-        Notes.GetById.Map(notes);
-        Notes.Create.Map(notes);
-        Notes.Edit.Map(notes);
-        Notes.Delete.Map(notes);
+        // The anonymous answer Module.Site reads (the tenant from the host name or X-Tenant).
+        var pub = app.MapGroup("/public").WithTags("Public").AddEndpointFilter<WidgetsProblemsFilter>();
+        Public.GetPage.Map(pub);
     }
 }

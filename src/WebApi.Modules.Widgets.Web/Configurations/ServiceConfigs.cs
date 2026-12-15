@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using soft.square.net.WebApi.Modules.Widgets.Infrastructure;
+using soft.square.net.WebApi.Modules.Widgets.UseCases.Settings;
 
 namespace soft.square.net.WebApi.Modules.Widgets.Web.Configurations;
 
@@ -15,7 +16,7 @@ public static class ServiceConfigs
         services.Configure<WidgetsOptions>(settings.GetSection("Widgets"));
         services.AddInfrastructureServices();
 
-        // Services shared by several use cases go here (AddScoped<...>()); handlers themselves need no registration.
+        services.AddScoped<WidgetsSettingsReader>(); // shared by the settings and the public page
 
         services.AddMediatorSourceGen();
         return services;

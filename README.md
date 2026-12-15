@@ -1,44 +1,107 @@
 # ModularBlazor.Module.Widgets
 
-Widgets: a runtime module of the [ModularBlazor](https://github.com/soft-square-net/ModularBlazor.Platform)
-platform, in [Ardalis Clean Architecture](https://github.com/ardalis/CleanArchitecture) layers. It was generated from
-the `platform-module-ca` template, with a `Note` aggregate as the example feature: replace it with your own.
+Widgets for the public site: a tenant-managed **sidebar**, **home-page widgets** and **related posts**. A runtime module
+of the [ModularBlazor](https://github.com/soft-square-net/ModularBlazor.Platform) platform, in
+[Ardalis Clean Architecture](https://github.com/ardalis/CleanArchitecture) layers (generated from the
+`platform-module-ca` template).
+
+Module.Site (the public site) asks this module, once per page, which widgets the page has and gets finished, encoded
+HTML fragments back. Editors change the widgets as one versioned settings document per tenant, with history and restore.
+> **Status: phases W1 (server) and W2 (admin pages).** The settings model, the admin API, the anonymous public page, the
+> event and the typed client are done, and so are the admin pages in `src/Module.Widgets`: `/widgets` (the editor: per
+> area add, reorder, switch off, titles in Arabic and English, options) and `/widgets/history` (versions, open, restore),
+> with a "Widgets" menu entry and Arabic texts. The contract with Module.Site is binding on both sides.
+> no pages and no menu entry yet. The contract with Module.Site is binding on both sides.
+
+## How it works
+
+- **Areas** are named places on a page kind (a closed list): `home.after-list`, `home.sidebar`, `section.sidebar`,
+  `tag.sidebar`, `post.sidebar`, `post.after-body`. The page kind is the part before the dot: `home`, `section`, `tag`, `post`.
+- **Widgets** are placed in areas, in order. Each has an `id` (unique in the settings), a `type` (a closed list),
+  `enabled`, a per-language `title` (a heading; none: no heading) and `options`.
+
+| Type | Options | Shows |
+| --- | --- | --- |
+| `latest` | `limit` 1 to 20 (default 5), `termId` (optional) | The newest posts, of all or of one section term; on a post page, never the post itself |
+| `section` | `termId` (required), `limit` | The newest posts of a section term |
+| `related` | `limit` | Posts related to the page's post: Module.Seo's `/api/seo/related` when it answers with posts, otherwise the newest of the post's section. Only in `post.*` areas |
+| `text` | `text` per language (at most 1000 characters, plain text: no `<` or `>`) | One paragraph per line |
+
+- **Settings are versioned.** A tenant that never saved is at **version 0**, the starter: a related list in
+  `post.after-body` (title «اقرأ أيضًا» / "Read also") and the newest posts in `home.sidebar` and `post.sidebar`
+  («آخر الأخبار» / "Latest news"). Every save is the next version and keeps the previous one in the history (who, when,
+  a note); restoring an earlier version saves it again as the newest, so the history only grows. A save must say the
+  version it was based on: if someone saved since, it is refused (409).
+- **Validation** (400 with every problem): unknown area or type, limits, ids, language codes, text length and markup,
+  `section` without its term, `related` outside a post area, at most 20 widgets per area and 100 in all.
+- **Event** `widgets.changed.v1` `{ "tenant": "acme", "version": 4 }` goes through the platform's outbox in the same
+  save as the settings. Module.Site renews the tenant's cache stamp on it.
+
+## API (under `/api/widgets`)
+
+| Method and route | Permission | What |
+| --- | --- | --- |
+| `GET /settings` | `widgets.read` | `{ version, areas: { "<area>": [ { id, type, enabled, title: {ar,en}, options } ] }, updatedAt, updatedBy }` |
+| `PUT /settings` `{ version, areas, comment? }` | `widgets.manage` | Saves the next version. 400 invalid, 409 someone saved since |
+| `GET /settings/history?page=&pageSize=` | `widgets.manage` | `{ items: [ { version, savedBy, savedAt, comment } ], page, pageSize, total }`, newest first |
+| `GET /settings/history/{version}` | `widgets.manage` | One saved version, as `GET /settings` |
+| `POST /settings/restore/{version}` | `widgets.manage` | Saves that version again as the newest; 404 if there is none |
+| `GET /public/page?kind=&post=&section=&lang=` | anonymous (tenant from the host or `X-Tenant`) | The widgets of a page, below |
+
+The tenant of the admin calls comes from the token. Permissions: `widgets.read`, `widgets.manage`.
+
+### The public page
+
+`GET /api/widgets/public/page?kind={home|section|tag|post}&post={publicId}&section={termId}&lang={language}` answers
+
+```json
+{ "version": 3,
+  "areas": {
+    "home.sidebar":    [ { "id": "w1", "type": "latest",  "html": "<section class=\"mud-widget mud-widget-latest\" data-widget=\"latest\">…</section>" } ],
+    "post.after-body": [ { "id": "w2", "type": "related", "html": "…" } ] } }
+```
+
+- Only the areas of the asked `kind` that hold at least one widget with something to show are returned. `lang` is
+  required (a language code like `ar` or `en-GB`); `post` and `section` are optional.
+- `html` is a finished fragment: every value HTML-encoded, no script, no `style` attribute, no event handlers; links are
+  site paths (`/ar/...`) or https. The box is `<section class="mud-widget mud-widget-{type}" data-widget="{type}">`; the
+  heading is `<h2 class="mud-widget-title">`; Module.Site owns the CSS.
+- No widgets for the page (nothing configured, every widget disabled or empty): **404 problem whose detail starts
+  `No widgets: `**. A plain 404 or 401 means the module is not installed. `Cache-Control: no-store`.
+- **A widget whose source fails is dropped, never the page**: the module reads Content's
+  `/api/content/public/lists/{language}[/terms/{id}]` and Module.Seo's `/api/seo/related` through the gateway with a
+  short timeout (`Widgets:RequestTimeoutSeconds`, default 5), and a missing, slow or failing source leaves just that
+  widget out. Text widgets need no source. Seo's addresses get the language folder (`/news/x` becomes `/ar/news/x`).
+- The widgets of the page are filled in at the same time.
+
+## Settings
+
+Section `Widgets`, changed on the Host Modules page:
+
+| Setting | Default | |
+| --- | --- | --- |
+| `Widgets:ApiBaseUrl` | empty | The gateway's address, like `Site:ApiBaseUrl` (for example `http://localhost:5080`). Empty: no list widget can be filled (text widgets still show, otherwise the public page answers `No widgets: …`) |
+| `Widgets:RequestTimeoutSeconds` | 5 | How long one call to Content or Seo may take |
+| `Widgets:MaxPageSize` | 100 | The largest history page |
 
 ## Layout
 
 ```
-src/WebApi.Modules.Widgets.Core/             Core: aggregates (NoteAggregate), their rules and specifications
-src/WebApi.Modules.Widgets.UseCases/         use cases: one folder each, a Mediator command or query and its handler, returning an Ardalis Result
-src/WebApi.Modules.Widgets.Infrastructure/   data: WidgetsDbContext, entity configurations, tenant migrations per database provider
+src/WebApi.Modules.Widgets.Core/             Core: WidgetsPolicy (versioned settings), WidgetSettings (validation, starter), WidgetHtml (rendering)
+src/WebApi.Modules.Widgets.UseCases/         use cases: settings (get, save, history, restore), the public page, IWidgetSource, the event
+src/WebApi.Modules.Widgets.Infrastructure/   data: WidgetsDbContext, mappings, tenant migrations per database provider; HttpWidgetSource (Content, Seo)
 src/WebApi.Modules.Widgets.Web/              entry assembly: IRuntimeModule, the Carter route table, one REPR endpoint class per route
 src/openapi/widgets.json                     the module's OpenAPI document, exported from Web (see "Building")
 src/WebApi.Modules.Widgets.Client/           typed API client, generated by NSwag from that document: a hidden client module
-src/Module.Widgets/                          Blazor client module: the Notes page (/widgets) over the API client
-tests/         UnitTests (Core, UseCases; NSubstitute) and IntegrationTests (Infrastructure on SQLite)
+src/Module.Widgets/                          Blazor client module (W2: the editor and history pages, i18n ar/en)
+tests/         UnitTests (Core, UseCases; NSubstitute) and IntegrationTests (Infrastructure on SQLite, the HTTP source on a stubbed gateway)
 playground/    Aspire AppHost: the platform (from a Platform checkout) with this module, see "Developing"
 docs/          clean-architecture.md: layers, dependency rules, adding a feature
 ```
 
-The module's id, route prefix and database schema are `widgets`; its permissions are `widgets.read` and
-`widgets.write`.
-
-## The example: notes
-
-| Method and route (under `/api/widgets`) | Permission | Use case |
-| --- | --- | --- |
-| `GET /notes?page=&pageSize=` | `widgets.read` | `ListNotesQuery`: one page, newest first, with the total |
-| `GET /notes/search?text=&page=&pageSize=` | `widgets.read` | `SearchNotesQuery`: title or body contains the text, ignoring case |
-| `GET /notes/{id}` | `widgets.read` | `GetNoteByIdQuery` |
-| `POST /notes` `{ title, body }` | `widgets.write` | `CreateNoteCommand`: 201 with the note |
-| `PUT /notes/{id}` `{ version, title, body }` | `widgets.write` | `EditNoteCommand`: 409 if the note changed since `version` |
-| `DELETE /notes/{id}?version=` | `widgets.write` | `DeleteNoteCommand`: 204; 409 if the note changed since `version` |
-
-Every call needs a signed-in caller in a tenant (`X-Tenant` header or the token's tenant). The setting
-`Widgets:MaxPageSize` (default 100) caps the page size; change it on the Host Modules page.
-
-In the Blazor client, the **Widgets** menu entry opens the Notes page (`/widgets`): the notes a page at a time,
-a search box, and a form to add a note or, from a row, edit or delete it. It calls the API through
-`WidgetsClient`, so what a user may do is what the API allows; its errors (403, 409, ...) show as messages.
+The module's id, route prefix and database schema are `widgets`. Tables (schema `widgets`): `policies` (one row per
+tenant, the current settings as JSON), `policy_versions` (every saved version, written once), and the platform's
+`integration_outbox` and `integration_inbox`.
 
 ## Building
 
@@ -52,7 +115,8 @@ dotnet test
 
 The platform packages come from the soft-square-net GitHub Packages feed, which needs a token to restore even though
 the packages are public: create a personal access token (classic) with `read:packages` and put it in the environment
-as `GITHUB_PACKAGES_TOKEN` (`NuGet.Config` reads it). The platform version is pinned once, in `global.json`.
+as `GITHUB_PACKAGES_TOKEN` (`NuGet.Config` reads it). The platform version is pinned in `global.json` (the Module SDK)
+and `tests/Directory.Build.props` (preview.34, the version Module.Site and Module.Content build on).
 
 Tools that need the platform's source run from a checkout of
 [ModularBlazor.Platform](https://github.com/soft-square-net/ModularBlazor.Platform). Add a migration for every
@@ -77,12 +141,11 @@ up in review:
 The server part is the build output of `WebApi.Modules.Widgets.Web` (`bin/<Configuration>/net10.0`: every layer
 plus the private Mediator and Ardalis.Result). Zip it and upload it on the client's Host Modules page
 (`/host-modules`, as a platform admin), then activate it: the tenant migrations run per tenant, the routes are mapped
-under `/api/widgets`.
+under `/api/widgets`. Set `Widgets:ApiBaseUrl` to the gateway's address, and grant `widgets.read` / `widgets.manage`.
 
-The client parts are two assemblies, uploaded on the client's Client Modules page (`/client-modules`), the API client
-first: `soft.square.net.WebApi.Modules.Widgets.Client.dll` (hidden; other client modules may depend on it) and
-`soft.square.net.Module.Widgets.dll` (the Notes page). The playground builds all three for you: `playground/out/widgets.zip`
-and `playground/out/client/`.
+The client parts are two assemblies, uploaded on the client's Client Modules page (`/client-modules`), the API
+client first: `soft.square.net.WebApi.Modules.Widgets.Client.dll` (hidden; other client modules may depend on it) and
+`soft.square.net.Module.Widgets.dll` (the admin pages: editor and history).
 
 ## Developing
 
@@ -110,8 +173,9 @@ dotnet run --project playground --launch-profile dev
 In Development the platform seeds the tenants `acme` and `globex`. The playground grants the module's permissions in
 `acme` to the dev accounts through `Access:DevGrants`: `acme-admin@modular.local` gets `widgets.*`,
 `editor@modular.local` gets `widgets.read`. Their passwords are in the platform's
-`WebApi.Identity.Server/appsettings.Development.json`. Sign in on http://localhost:5070 as `acme-admin@modular.local`
-and open **Widgets** for the Notes page; the API is browsable at http://localhost:5080/scalar.
+`WebApi.Identity.Server/appsettings.Development.json`. The API is browsable at http://localhost:5080/scalar.
+Content and Seo are not in the playground, so list widgets are left out there and the public page answers
+`No widgets: …` until they are installed and `Widgets:ApiBaseUrl` is set.
 
 Data stays in the Docker volume `widgets-playground-data` and in `playground/.data`; delete both to start over.
 
@@ -119,3 +183,17 @@ Data stays in the Docker volume `widgets-playground-data` and in `playground/.da
 
 Trunk-based: `main` always builds an installable module; short-lived `feat/...` and `fix/...` branches; a release is
 a tag such as `v1.2.0`.
+
+---
+
+<div dir="rtl" lang="ar">
+
+## بالعربية (ملخّص)
+
+وحدة **الودجات** للموقع العام: شريط جانبي وودجات للصفحة الرئيسية ومقالات ذات صلة، تُدار لكل مستأجر (tenant) في وثيقة
+إعدادات واحدة ذات إصدارات مع سجلّ وإمكانية الاستعادة. يطلب Module.Site من هذه الوحدة مرة لكل صفحة فيحصل على مقاطع HTML
+جاهزة ومُرمَّزة (بلا سكربت). المناطق: `home.after-list` و`home.sidebar` و`section.sidebar` و`tag.sidebar` و`post.sidebar`
+و`post.after-body`؛ والأنواع: `latest` و`section` و`related` و`text`. الصلاحيتان: `widgets.read` و`widgets.manage`.
+الودجة التي يفشل مصدرها تُحذف وحدها ولا تتأثر الصفحة. هذه هي المرحلة W1 (الخادم)؛ صفحات الإدارة في المرحلة W2.
+
+</div>
