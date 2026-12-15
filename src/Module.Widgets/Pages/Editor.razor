@@ -1,0 +1,158 @@
+@page "/widgets"
+@inherits WidgetsPageBase
+@*
+  The widgets of each area of the public site: add, reorder, switch off, edit titles (Arabic and English) and options.
+  Every save is a new version based on the one opened (409 when someone saved since: reload). Reading needs
+  widgets.read, saving widgets.manage.
+*@
+
+<PageHeader Title="@L["Widgets"]" />
+
+<div class="mud-container wd-page">
+  <WidgetsTabs />
+  <header class="wd-header">
+    <p class="mud-typography mud-typography-body1 wd-muted">@L["The blocks the public site shows beside and after its posts. Every save is a new version; the History tab shows who changed what and can restore one."]</p>
+    <p class="mud-typography mud-typography-body2 wd-muted">@VersionText</p>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 wd-error" role="alert">@Error</p>
+  }
+
+  @if (_loaded)
+  {
+    <form @onsubmit="SaveAsync" @onsubmit:preventDefault>
+      @foreach (var area in EditorLists.Areas)
+      {
+        var rows = _editor.Areas[area];
+        <section class="mud-paper mud-elevation-1 wd-card">
+          <h2 class="mud-typography mud-typography-h6">@L[area] <span class="wd-muted wd-code" dir="ltr">@area</span></h2>
+          @if (rows.Count == 0)
+          {
+            <p class="wd-muted">@L["No widgets in this area."]</p>
+          }
+          @foreach (var row in rows)
+          {
+            var r = row;
+            <div class="wd-widget @(r.Enabled ? "" : "wd-widget--off")">
+              <div class="wd-widget-head">
+                <label class="wd-check"><input type="checkbox" @bind="r.Enabled" /><span>@L["On"]</span></label>
+                <select class="mud-input-slot wd-type" @bind="r.Type" aria-label="@L["Type"]">
+                  @foreach (var t in Types(area))
+                  {
+                    <option value="@t">@L[t]</option>
+                  }
+                </select>
+                <code class="wd-code" dir="ltr">@r.Id</code>
+                <span class="wd-spacer"></span>
+                <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-small" @onclick="() => _editor.Move(area, r, -1)" aria-label="@L["Move up"]" title="@L["Move up"]">▲</button>
+                <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-small" @onclick="() => _editor.Move(area, r, 1)" aria-label="@L["Move down"]" title="@L["Move down"]">▼</button>
+                <button type="button" class="mud-button-root mud-button-text mud-button-error mud-button-small" @onclick="() => _editor.Remove(area, r)">@L["Remove"]</button>
+              </div>
+              <div class="wd-grid">
+                <div class="mud-input-control">
+                  <label class="mud-input-label">@L["Title (Arabic)"]</label>
+                  <div class="mud-input-wrapper"><input class="mud-input-slot" dir="rtl" maxlength="100" @bind="r.TitleAr" /></div>
+                </div>
+                <div class="mud-input-control">
+                  <label class="mud-input-label">@L["Title (English)"]</label>
+                  <div class="mud-input-wrapper"><input class="mud-input-slot" dir="ltr" maxlength="100" @bind="r.TitleEn" /></div>
+                </div>
+                @if (r.UsesLimit)
+                {
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["How many posts (1 to 20)"]</label>
+                    <div class="mud-input-wrapper"><input type="number" min="1" max="20" class="mud-input-slot" @bind="r.Limit" /></div>
+                  </div>
+                }
+                @if (r.UsesTerm)
+                {
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@(r.Type == "section" ? L["Section term (required)"] : L["Section term (optional)"])</label>
+                    <div class="mud-input-wrapper"><input class="mud-input-slot" dir="ltr" maxlength="100" @bind="r.TermId" /></div>
+                    <div class="mud-input-helper-text">@L["The id or slug of a section term."]</div>
+                  </div>
+                }
+              </div>
+              @if (r.Type == "text")
+              {
+                <div class="wd-grid">
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["Text (Arabic)"]</label>
+                    <div class="mud-input-wrapper"><textarea class="mud-input-slot wd-lines" dir="rtl" rows="3" maxlength="1000" @bind="r.TextAr"></textarea></div>
+                  </div>
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["Text (English)"]</label>
+                    <div class="mud-input-wrapper"><textarea class="mud-input-slot wd-lines" dir="ltr" rows="3" maxlength="1000" @bind="r.TextEn"></textarea></div>
+                    <div class="mud-input-helper-text">@L["Plain text: one paragraph per line, no < or >."]</div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+          <div class="wd-actions">
+            @foreach (var t in Types(area))
+            {
+              <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="() => _editor.Add(area, t)" disabled="@(rows.Count >= EditorLists.MaxPerArea)">@L["Add {0}", L[t]]</button>
+            }
+          </div>
+        </section>
+      }
+      <section class="mud-paper mud-elevation-1 wd-card">
+        <div class="mud-input-control">
+          <label class="mud-input-label" for="wd-comment">@L["What changed (optional)"]</label>
+          <div class="mud-input-wrapper"><input id="wd-comment" class="mud-input-slot" dir="auto" maxlength="500" @bind="_comment" /></div>
+        </div>
+        <div class="wd-actions">
+          <button type="submit" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Save"]</button>
+          <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="ReloadAsync" disabled="@Busy">@L["Reload"]</button>
+        </div>
+      </section>
+    </form>
+  }
+</div>
+
+@code {
+  private readonly WidgetsEditor _editor = new();
+  private WidgetsSettingsDto? _current;
+  private bool _loaded;
+  private string? _comment;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender) await ReloadAsync();
+  }
+
+  /// <summary>Related posts only fit the post areas; the other types fit everywhere.</summary>
+  private static IEnumerable<string> Types(string area) =>
+    area.StartsWith("post.", StringComparison.Ordinal) ? EditorLists.Types : EditorLists.Types.Where(t => t != EditorLists.Related);
+
+  private string VersionText => _current is null ? "" : _current.Version == 0
+    ? L["Starter widgets, not saved yet."]
+    : L["Version {0}, saved by {1} on {2}.", _current.Version, _current.UpdatedBy ?? "", When(_current.UpdatedAt)];
+
+  private Task ReloadAsync() => RunAsync(async () =>
+  {
+    _current = await Api.GetSettingsAsync();
+    _editor.Load(_current);
+    _loaded = true;
+  });
+
+  private async Task SaveAsync()
+  {
+    var problems = _editor.Check();
+    if (problems.Count > 0)
+    {
+      Error = string.Join("\n", problems);
+      return;
+    }
+    await RunAsync(async () =>
+    {
+      _current = await Api.SaveSettingsAsync(_editor.ToSave(_comment));
+      _editor.Load(_current);
+      _comment = null;
+      await MudTail.ToastAsync(L["Saved as version {0}.", _current.Version], "success");
+    });
+  }
+}

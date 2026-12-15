@@ -6,6 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\WebApi.Modules.Widgets.Core\WebApi.Modules.Widgets.Core.csproj" />
     <ProjectReference Include="..\..\src\WebApi.Modules.Widgets.UseCases\WebApi.Modules.Widgets.UseCases.csproj" />
+    <ProjectReference Include="..\..\src\Module.Widgets\Module.Widgets.csproj" />
   </ItemGroup>
 
 </Project>

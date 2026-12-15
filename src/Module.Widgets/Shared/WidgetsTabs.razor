@@ -1,0 +1,12 @@
+@inherits WidgetsPageBase
+@* The tab bar every Widgets page shows: one link per page, the current one marked. *@
+<nav class="wd-tabs" aria-label="@L["Widgets pages"]">
+  @foreach (var (href, title) in Tabs)
+  {
+    <NavLink class="wd-tab" href="@href" Match="NavLinkMatch.All" ActiveClass="wd-tab--active">@L[title]</NavLink>
+  }
+</nav>
+
+@code {
+  private static readonly (string Href, string Title)[] Tabs = [("widgets", "Editor"), ("widgets/history", "History")];
+}
