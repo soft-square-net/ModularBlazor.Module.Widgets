@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+using Microsoft.Extensions.Localization;
 using soft.square.net.ModularBlazor.Abstractions;
 using soft.square.net.ModularBlazor.Abstractions.MudTail;
 using soft.square.net.WebApi.Modules.Widgets.Client;
@@ -15,6 +16,12 @@ public abstract class WidgetsPageBase : ComponentBase
     [Inject] protected IHttpClientFactory HttpClients { get; set; } = default!;
     [Inject] protected MudTailRuntime MudTail { get; set; } = default!;
     [Inject] protected NavigationManager Nav { get; set; } = default!;
+    [Inject] protected IStringLocalizerFactory Texts { get; set; } = default!;
+
+    private IStringLocalizer? _l;
+
+    /// <summary>This module texts (i18n/{culture}.json); keys are the English texts, so a missing translation shows English.</summary>
+    protected IStringLocalizer L => _l ??= Texts.Create(GetType());
 
     /// <summary>The module's routes (/api/widgets/...) reach the pool that runs the module through the gateway.</summary>
     protected WidgetsClient Api => new(HttpClients.CreateClient(HttpClientNames.WebApi));
@@ -54,17 +61,17 @@ public abstract class WidgetsPageBase : ComponentBase
         return true;
     }
 
-    protected static string Describe(Exception ex) => ex switch
+    protected string Describe(Exception ex) => ex switch
     {
         WidgetsApiException { StatusCode: 400 } api when Mentions(api, "tenant") =>
-            "400: no tenant. Widgets belong to a tenant: sign in to one (your organisation) to use them.",
-        WidgetsApiException { StatusCode: 401 } => "401: the gateway did not accept the access token. Sign in again.",
+            L["400: no tenant. Widgets belong to a tenant: sign in to one (your organisation) to use them."],
+        WidgetsApiException { StatusCode: 401 } => L["401: the gateway did not accept the access token. Sign in again."],
         WidgetsApiException { StatusCode: 403 } api =>
-            $"403: {ProblemDetail(api) ?? "your account lacks the permission for this (widgets.* in this tenant)."}",
-        WidgetsApiException { StatusCode: 404 } api => $"404: {ProblemDetail(api) ?? "not found."}",
-        WidgetsApiException { StatusCode: 409 } api => $"409: {ProblemDetail(api) ?? "someone changed it meanwhile. Reload and try again."}",
+            $"403: {ProblemDetail(api) ?? L["your account lacks the permission for this (widgets.* in this tenant)."]}",
+        WidgetsApiException { StatusCode: 404 } api => $"404: {ProblemDetail(api) ?? L["not found."]}",
+        WidgetsApiException { StatusCode: 409 } api => $"409: {ProblemDetail(api) ?? L["someone changed it meanwhile. Reload and try again."]}",
         WidgetsApiException api => $"{api.StatusCode}: {ProblemDetail(api) ?? FirstLine(api.Response) ?? FirstLine(api.Message)}",
-        HttpRequestException http => $"The gateway is not reachable ({http.Message}).",
+        HttpRequestException http => L["The gateway is not reachable ({0}).", http.Message],
         _ => ex.Message,
     };
 

@@ -1,0 +1,159 @@
+using soft.square.net.WebApi.Modules.Widgets.Client;
+
+namespace soft.square.net.Module.Widgets;
+
+/// <summary>One widget as the editor shows it: flat fields for Arabic and English; other languages ride along untouched.</summary>
+public sealed class WidgetRow
+{
+    public string Id { get; set; } = "";
+    public string Type { get; set; } = EditorLists.Latest;
+    public bool Enabled { get; set; } = true;
+    public string? TitleAr { get; set; }
+    public string? TitleEn { get; set; }
+    public int? Limit { get; set; }
+    public string? TermId { get; set; }
+    public string? TextAr { get; set; }
+    public string? TextEn { get; set; }
+
+    // Languages the form has no field for: kept so a save never drops them.
+    internal Dictionary<string, string> OtherTitles { get; set; } = [];
+    internal Dictionary<string, string> OtherTexts { get; set; } = [];
+
+    public bool UsesTerm => Type is EditorLists.Latest or EditorLists.Section;
+    public bool UsesLimit => Type != EditorLists.Text;
+}
+
+/// <summary>The closed lists the server validates against (a test keeps them equal to Core's).</summary>
+public static class EditorLists
+{
+    public const string Latest = "latest", Section = "section", Related = "related", Text = "text";
+    public static readonly IReadOnlyList<string> Types = [Latest, Section, Related, Text];
+    public static readonly IReadOnlyList<string> Areas =
+        ["home.after-list", "home.sidebar", "section.sidebar", "tag.sidebar", "post.sidebar", "post.after-body"];
+    public const int MaxPerArea = 20, MaxLimit = 20, MaxTitle = 100, MaxText = 1000;
+}
+
+/// <summary>
+/// The widgets editor's state, with no Blazor in it: load a settings document, add / move / remove / change widgets per
+/// area, then build the save request. The server stays the judge of validity; <see cref="Check"/> only catches the
+/// mistakes that are obvious before the round trip.
+/// </summary>
+public sealed class WidgetsEditor
+{
+    private static readonly string[] Own = ["ar", "en"];
+
+    public int Version { get; private set; }
+    public Dictionary<string, List<WidgetRow>> Areas { get; } = EditorLists.Areas.ToDictionary(a => a, _ => new List<WidgetRow>());
+
+    public void Load(WidgetsSettingsDto dto)
+    {
+        Version = dto.Version;
+        foreach (var area in Areas.Values) area.Clear();
+        foreach (var (name, widgets) in dto.Areas)
+            if (Areas.TryGetValue(name, out var rows))
+                rows.AddRange(widgets.Select(ToRow));
+    }
+
+    public WidgetRow Add(string area, string type)
+    {
+        var rows = Areas[area];
+        var row = new WidgetRow { Type = type, Id = NewId(type), Limit = type == EditorLists.Text ? null : 5 };
+        rows.Add(row);
+        return row;
+    }
+
+    public void Remove(string area, WidgetRow row) => Areas[area].Remove(row);
+
+    public void Move(string area, WidgetRow row, int by)
+    {
+        var rows = Areas[area];
+        var from = rows.IndexOf(row);
+        var to = from + by;
+        if (from < 0 || to < 0 || to >= rows.Count) return;
+        rows.RemoveAt(from);
+        rows.Insert(to, row);
+    }
+
+    /// <summary>A free id like "latest-2": unique across every area, as the server requires.</summary>
+    public string NewId(string type)
+    {
+        var taken = Areas.Values.SelectMany(r => r).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        for (var n = 1; ; n++)
+            if (!taken.Contains($"{type}-{n}")) return $"{type}-{n}";
+    }
+
+    /// <summary>Mistakes visible without the server; empty when the document looks saveable.</summary>
+    public IReadOnlyList<string> Check()
+    {
+        var problems = new List<string>();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (area, rows) in Areas)
+        {
+            if (rows.Count > EditorLists.MaxPerArea) problems.Add($"{area}: at most {EditorLists.MaxPerArea} widgets.");
+            foreach (var row in rows)
+            {
+                var label = $"{area} / {row.Id}";
+                if (string.IsNullOrWhiteSpace(row.Id)) problems.Add($"{area}: a widget has no id.");
+                else if (!ids.Add(row.Id.Trim())) problems.Add($"{label}: the id is used twice.");
+                if (row.Type == EditorLists.Section && string.IsNullOrWhiteSpace(row.TermId)) problems.Add($"{label}: a section widget needs a section term.");
+                if (row.Type == EditorLists.Related && !area.StartsWith("post.", StringComparison.Ordinal)) problems.Add($"{label}: related posts only fit the post areas.");
+                if (row.UsesLimit && row.Limit is { } l && (l < 1 || l > EditorLists.MaxLimit)) problems.Add($"{label}: the limit is 1 to {EditorLists.MaxLimit}.");
+                foreach (var t in new[] { row.TitleAr, row.TitleEn, row.TextAr, row.TextEn })
+                    if (t is not null && (t.Contains('<') || t.Contains('>'))) { problems.Add($"{label}: no < or > in texts."); break; }
+            }
+        }
+        return problems;
+    }
+
+    public SettingsSave ToSave(string? comment) => new()
+    {
+        Version = Version,
+        Comment = string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
+        Areas = Areas.Where(a => a.Value.Count > 0)
+            .ToDictionary(a => a.Key, a => (IReadOnlyList<Widget>)a.Value.Select(ToWidget).ToList()),
+    };
+
+    private static WidgetRow ToRow(Widget w)
+    {
+        IDictionary<string, string> title = w.Title ?? new Dictionary<string, string>();
+        IDictionary<string, string> text = w.Options?.Text ?? new Dictionary<string, string>();
+        return new WidgetRow
+        {
+            Id = w.Id ?? "", Type = w.Type ?? EditorLists.Latest, Enabled = w.Enabled ?? true,
+            TitleAr = Get(title, "ar"), TitleEn = Get(title, "en"),
+            Limit = w.Options?.Limit, TermId = w.Options?.TermId,
+            TextAr = Get(text, "ar"), TextEn = Get(text, "en"),
+            OtherTitles = title.Where(p => !Own.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value),
+            OtherTexts = text.Where(p => !Own.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value),
+        };
+    }
+
+    private static string? Get(IDictionary<string, string> map, string key) => map.TryGetValue(key, out var v) ? v : null;
+
+    private static Widget ToWidget(WidgetRow r)
+    {
+        var options = new WidgetOptions();
+        if (r.UsesLimit && r.Limit is { } limit) options.Limit = limit;
+        if (r.UsesTerm && !string.IsNullOrWhiteSpace(r.TermId)) options.TermId = r.TermId.Trim();
+        if (r.Type == EditorLists.Text)
+        {
+            var text = Texts(r.TextAr, r.TextEn, r.OtherTexts);
+            if (text.Count > 0) options.Text = text;
+        }
+        var title = Texts(r.TitleAr, r.TitleEn, r.OtherTitles);
+        return new Widget
+        {
+            Id = r.Id.Trim(), Type = r.Type, Enabled = r.Enabled,
+            Title = title.Count > 0 ? title : null,
+            Options = options,
+        };
+    }
+
+    private static Dictionary<string, string> Texts(string? ar, string? en, Dictionary<string, string> others)
+    {
+        var all = new Dictionary<string, string>(others);
+        if (!string.IsNullOrWhiteSpace(ar)) all["ar"] = ar.Trim();
+        if (!string.IsNullOrWhiteSpace(en)) all["en"] = en.Trim();
+        return all;
+    }
+}
