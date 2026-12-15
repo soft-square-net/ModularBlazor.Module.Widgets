@@ -51,6 +51,7 @@
   "What changed": "ماذا تغيّر",
   "Open": "فتح",
   "Restore": "استعادة",
+  "Restored from version {0}.": "استعادة من النسخة {0}.",
   "Previous": "السابق",
   "Next": "التالي",
   "Version {0}": "النسخة {0}",
