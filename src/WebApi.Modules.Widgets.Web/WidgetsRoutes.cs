@@ -1,4 +1,5 @@
 using Carter;
+using Overrides = soft.square.net.WebApi.Modules.Widgets.Web.Overrides;
 using Public = soft.square.net.WebApi.Modules.Widgets.Web.Public;
 using Settings = soft.square.net.WebApi.Modules.Widgets.Web.Settings;
 
@@ -20,6 +21,12 @@ public sealed class WidgetsRoutes : ICarterModule
         Settings.ListHistory.Map(settings);
         Settings.GetVersion.Map(settings);
         Settings.Restore.Map(settings);
+
+        // What is switched off on one post (permission widgets.place).
+        var posts = app.MapGroup("/posts").WithTags("Posts").AddEndpointFilter<WidgetsProblemsFilter>();
+        Overrides.Get.Map(posts);
+        Overrides.Save.Map(posts);
+        Overrides.Delete.Map(posts);
 
         // The anonymous answer Module.Site reads (the tenant from the host name or X-Tenant).
         var pub = app.MapGroup("/public").WithTags("Public").AddEndpointFilter<WidgetsProblemsFilter>();
