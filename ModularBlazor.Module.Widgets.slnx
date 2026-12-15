@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WebApi.Modules.Widgets.Core/WebApi.Modules.Widgets.Core.csproj" />
+    <Project Path="src/WebApi.Modules.Widgets.UseCases/WebApi.Modules.Widgets.UseCases.csproj" />
+    <Project Path="src/WebApi.Modules.Widgets.Infrastructure/WebApi.Modules.Widgets.Infrastructure.csproj" />
+    <Project Path="src/WebApi.Modules.Widgets.Web/WebApi.Modules.Widgets.Web.csproj" />
+    <Project Path="src/WebApi.Modules.Widgets.Client/WebApi.Modules.Widgets.Client.csproj" />
+    <Project Path="src/Module.Widgets/Module.Widgets.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WebApi.Modules.Widgets.UnitTests/WebApi.Modules.Widgets.UnitTests.csproj" />
+    <Project Path="tests/WebApi.Modules.Widgets.IntegrationTests/WebApi.Modules.Widgets.IntegrationTests.csproj" />
+  </Folder>
+</Solution>
