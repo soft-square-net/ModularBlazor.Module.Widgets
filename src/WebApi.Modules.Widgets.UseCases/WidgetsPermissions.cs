@@ -7,11 +7,11 @@ namespace soft.square.net.WebApi.Modules.Widgets.UseCases;
 public static class WidgetsPermissions
 {
     public const string Read = "widgets.read";
-    public const string Write = "widgets.write";
+    public const string Manage = "widgets.manage";
 
     public static IReadOnlyList<PermissionDefinition> All { get; } =
     [
-        new(Read, "Read and search notes."),
-        new(Write, "Create, edit and delete notes.")
+        new(Read, "See the widget settings of the public site."),
+        new(Manage, "Change the widgets of the public site, see their history and restore an earlier version.")
     ];
 }

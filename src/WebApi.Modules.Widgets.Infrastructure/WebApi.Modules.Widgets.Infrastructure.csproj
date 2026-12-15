@@ -3,7 +3,7 @@
 
   <!--
     Infrastructure: the tenant DbContext (Data/WidgetsDbContext.cs), the entity mappings (Data/Config) and the
-    migrations, one set per engine (Data/Migrations/<Provider>). References Core only.
+    migrations, one set per engine (Data/Migrations/<Provider>). References Core and UseCases (the interfaces it implements: the history, the widget source).
     The Module SDK compiles it against WebApi.Data (EF Core, TenantDbContext, repositories), provided by the host, and
     makes it loadable on its own (EnableDynamicLoading), which dotnet-ef needs to add migrations to this project.
     It is not the entry assembly: WebApi.Modules.Widgets.Web is.
@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\WebApi.Modules.Widgets.Core\WebApi.Modules.Widgets.Core.csproj" />
+    <ProjectReference Include="..\WebApi.Modules.Widgets.UseCases\WebApi.Modules.Widgets.UseCases.csproj" />
   </ItemGroup>
 
 </Project>

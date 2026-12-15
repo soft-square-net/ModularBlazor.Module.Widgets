@@ -57,7 +57,7 @@ public abstract class WidgetsPageBase : ComponentBase
     protected static string Describe(Exception ex) => ex switch
     {
         WidgetsApiException { StatusCode: 400 } api when Mentions(api, "tenant") =>
-            "400: no tenant. Notes belong to a tenant: sign in to one (your organisation) to use them.",
+            "400: no tenant. Widgets belong to a tenant: sign in to one (your organisation) to use them.",
         WidgetsApiException { StatusCode: 401 } => "401: the gateway did not accept the access token. Sign in again.",
         WidgetsApiException { StatusCode: 403 } api =>
             $"403: {ProblemDetail(api) ?? "your account lacks the permission for this (widgets.* in this tenant)."}",
