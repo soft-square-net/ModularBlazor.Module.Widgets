@@ -105,6 +105,19 @@ public sealed class HttpWidgetSourceTests
         gateway.Requests.Last().Url.ShouldBe("/api/content/public/lists/ar?page=1&pageSize=6");
     }
 
+    [Fact]
+    public async Task RelatedFallsBackToAllPostsWhenTheSectionGivesNone()
+    {
+        // The page names a section Content does not know as a term (404), then the list of all answers.
+        var gateway = new Gateway(r => r.RequestUri!.AbsolutePath.StartsWith("/api/seo/") ? Json("[]")
+            : r.RequestUri.AbsolutePath.Contains("/terms/") ? Json("{}", HttpStatusCode.NotFound) : Json(ContentList));
+
+        var links = await Source(gateway).RelatedAsync("ar", "p1", "7b0f3f6e-0c1a-4a52-9d8e-1f0000000001", 5, Ct);
+
+        gateway.Requests.Last().Url.ShouldBe("/api/content/public/lists/ar?page=1&pageSize=6");
+        links!.Select(l => l.Title).ShouldBe(["الخبر الثاني"]);
+    }
+
     [Theory]
     [InlineData(404)]
     [InlineData(500)]
