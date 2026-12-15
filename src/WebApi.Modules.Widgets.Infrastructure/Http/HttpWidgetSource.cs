@@ -50,8 +50,11 @@ public sealed class HttpWidgetSource(HttpClient http, ITenantContext tenant, IOp
                 if (links.Count > 0) return links;
             }
         }
-        // Seo is not there, or has nothing: the newest posts of the post's section, else of all.
-        return await LatestAsync(language, section, limit, post, ct);
+        // Seo is not there, or has nothing: the newest posts of the post's section, else of all. The section is whatever the page
+        // names (the post's category as Content stores it), which Content may not know as a section term (404), or the post may
+        // be alone in it: either way the newest of all beat no list at all.
+        var newest = await LatestAsync(language, section, limit, post, ct);
+        return newest is { Count: > 0 } || section is null ? newest : await LatestAsync(language, null, limit, post, ct);
     }
 
     /// <summary>
