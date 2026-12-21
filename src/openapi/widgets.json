@@ -502,6 +502,19 @@
               "string"
             ]
           },
+          "hold": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "direction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "text": {
             "type": [
               "null",

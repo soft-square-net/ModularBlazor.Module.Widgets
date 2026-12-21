@@ -12,6 +12,8 @@ public sealed class WidgetRow
     public string? TitleEn { get; set; }
     public int? Limit { get; set; }
     public string? TermId { get; set; }
+    public int? Hold { get; set; }
+    public string? Direction { get; set; }
     public string? TextAr { get; set; }
     public string? TextEn { get; set; }
 
@@ -19,18 +21,20 @@ public sealed class WidgetRow
     internal Dictionary<string, string> OtherTitles { get; set; } = [];
     internal Dictionary<string, string> OtherTexts { get; set; } = [];
 
-    public bool UsesTerm => Type is EditorLists.Latest or EditorLists.Section;
+    public bool UsesTerm => Type is EditorLists.Latest or EditorLists.Section or EditorLists.Slider;
+    public bool IsSlider => Type == EditorLists.Slider;
     public bool UsesLimit => Type != EditorLists.Text;
 }
 
 /// <summary>The closed lists the server validates against (a test keeps them equal to Core's).</summary>
 public static class EditorLists
 {
-    public const string Latest = "latest", Section = "section", Related = "related", Text = "text";
-    public static readonly IReadOnlyList<string> Types = [Latest, Section, Related, Text];
+    public const string Latest = "latest", Section = "section", Related = "related", Text = "text", Slider = "slider";
+    public static readonly IReadOnlyList<string> Types = [Latest, Section, Related, Text, Slider];
+    public static readonly IReadOnlyList<string> Directions = ["auto", "ltr", "rtl"];
     public static readonly IReadOnlyList<string> Areas =
         ["home.after-list", "home.sidebar", "section.sidebar", "tag.sidebar", "post.sidebar", "post.after-body"];
-    public const int MaxPerArea = 20, MaxLimit = 20, MaxTitle = 100, MaxText = 1000;
+    public const int MaxPerArea = 20, MaxLimit = 20, MaxTitle = 100, MaxText = 1000, MaxHold = 60, DefaultHold = 6;
 }
 
 /// <summary>
@@ -57,7 +61,7 @@ public sealed class WidgetsEditor
     public WidgetRow Add(string area, string type)
     {
         var rows = Areas[area];
-        var row = new WidgetRow { Type = type, Id = NewId(type), Limit = type == EditorLists.Text ? null : 5 };
+        var row = new WidgetRow { Type = type, Id = NewId(type), Limit = type == EditorLists.Text ? null : 5, Hold = type == EditorLists.Slider ? EditorLists.DefaultHold : null, Direction = type == EditorLists.Slider ? "auto" : null };
         rows.Add(row);
         return row;
     }
@@ -98,6 +102,7 @@ public sealed class WidgetsEditor
                 if (row.Type == EditorLists.Section && string.IsNullOrWhiteSpace(row.TermId)) problems.Add($"{label}: a section widget needs a section term.");
                 if (row.Type == EditorLists.Related && !area.StartsWith("post.", StringComparison.Ordinal)) problems.Add($"{label}: related posts only fit the post areas.");
                 if (row.UsesLimit && row.Limit is { } l && (l < 1 || l > EditorLists.MaxLimit)) problems.Add($"{label}: the limit is 1 to {EditorLists.MaxLimit}.");
+                if (row.IsSlider && row.Hold is { } h && (h < 0 || h > EditorLists.MaxHold)) problems.Add($"{label}: the time between slides is 0 to {EditorLists.MaxHold} seconds.");
                 foreach (var t in new[] { row.TitleAr, row.TitleEn, row.TextAr, row.TextEn })
                     if (t is not null && (t.Contains('<') || t.Contains('>'))) { problems.Add($"{label}: no < or > in texts."); break; }
             }
@@ -121,7 +126,7 @@ public sealed class WidgetsEditor
         {
             Id = w.Id ?? "", Type = w.Type ?? EditorLists.Latest, Enabled = w.Enabled ?? true,
             TitleAr = Get(title, "ar"), TitleEn = Get(title, "en"),
-            Limit = w.Options?.Limit, TermId = w.Options?.TermId,
+            Limit = w.Options?.Limit, TermId = w.Options?.TermId, Hold = w.Options?.Hold, Direction = w.Options?.Direction,
             TextAr = Get(text, "ar"), TextEn = Get(text, "en"),
             OtherTitles = title.Where(p => !Own.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value),
             OtherTexts = text.Where(p => !Own.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value),
@@ -135,6 +140,11 @@ public sealed class WidgetsEditor
         var options = new WidgetOptions();
         if (r.UsesLimit && r.Limit is { } limit) options.Limit = limit;
         if (r.UsesTerm && !string.IsNullOrWhiteSpace(r.TermId)) options.TermId = r.TermId.Trim();
+        if (r.IsSlider)
+        {
+            if (r.Hold is { } hold) options.Hold = hold;
+            if (!string.IsNullOrWhiteSpace(r.Direction) && r.Direction != "auto") options.Direction = r.Direction;
+        }
         if (r.Type == EditorLists.Text)
         {
             var text = Texts(r.TextAr, r.TextEn, r.OtherTexts);

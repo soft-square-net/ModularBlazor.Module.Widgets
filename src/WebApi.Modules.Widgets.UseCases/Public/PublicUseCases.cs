@@ -82,6 +82,11 @@ public sealed class PublicHandlers(WidgetsSettingsReader reader, IWidgetSource s
                     var links = await source.LatestAsync(language, Clean(widget.Options?.TermId), limit, post, ct);
                     return links is null ? null : WidgetHtml.Links(widget, language, links);
                 }
+                case WidgetTypes.Slider:
+                {
+                    var slides = await source.LatestSlidesAsync(language, Clean(widget.Options?.TermId), limit, post, ct);
+                    return slides is null ? null : WidgetHtml.Slider(widget, language, slides);
+                }
                 case WidgetTypes.Related:
                 {
                     var links = await source.RelatedAsync(language, post, section, limit, ct);

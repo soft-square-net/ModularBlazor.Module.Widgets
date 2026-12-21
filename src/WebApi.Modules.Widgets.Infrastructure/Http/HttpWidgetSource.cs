@@ -20,20 +20,30 @@ public sealed class HttpWidgetSource(HttpClient http, ITenantContext tenant, IOp
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private sealed record ListItemWire(string? PublicId, string? Title, string? Path);
+    private sealed record ImageWire(string? Url, string? Alt);
+
+    private sealed record ListItemWire(string? PublicId, string? Title, string? Path, string? Summary = null, ImageWire? LeadImage = null);
 
     private sealed record ListWire(List<ListItemWire>? Items);
 
     private sealed record RelatedWire(string? PublicId, string? Title, string? Url);
 
-    public async Task<IReadOnlyList<WidgetLink>?> LatestAsync(string language, string? termId, int limit, string? exceptPost, CancellationToken ct)
+    public async Task<IReadOnlyList<WidgetLink>?> LatestAsync(string language, string? termId, int limit, string? exceptPost, CancellationToken ct) =>
+        await NewestAsync(language, termId, limit, exceptPost, ct) is { } items ? [.. items.Select(i => new WidgetLink(i.Title!, i.Path!))] : null;
+
+    public async Task<IReadOnlyList<WidgetSlide>?> LatestSlidesAsync(string language, string? termId, int limit, string? exceptPost, CancellationToken ct) =>
+        await NewestAsync(language, termId, limit, exceptPost, ct) is { } items
+            ? [.. items.Select(i => new WidgetSlide(i.Title!, i.Path!, i.Summary, i.LeadImage?.Url, i.LeadImage?.Alt))]
+            : null;
+
+    private async Task<List<ListItemWire>?> NewestAsync(string language, string? termId, int limit, string? exceptPost, CancellationToken ct)
     {
         var url = $"api/content/public/lists/{Uri.EscapeDataString(language)}" + (termId is null ? "" : "/terms/" + Uri.EscapeDataString(termId))
                   + $"?page=1&pageSize={(limit + (exceptPost is null ? 0 : 1)).ToString(CultureInfo.InvariantCulture)}";
         if (await GetAsync<ListWire>(url, ct) is not { } list) return null;
         return [.. (list.Items ?? [])
             .Where(i => i.Title is { Length: > 0 } && WidgetHtml.IsSafeHref(i.Path) && !Same(i.PublicId, exceptPost))
-            .Take(limit).Select(i => new WidgetLink(i.Title!, i.Path!))];
+            .Take(limit)];
     }
 
     public async Task<IReadOnlyList<WidgetLink>?> RelatedAsync(string language, string? post, string? section, int limit, CancellationToken ct)
