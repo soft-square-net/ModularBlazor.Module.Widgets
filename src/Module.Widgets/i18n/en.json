@@ -1,4 +1,11 @@
 {
   "$comment": "English texts of the Widgets admin pages: the keys are the English source texts, so this file only names the culture.",
-  "Widgets": "Widgets"
+  "Widgets": "Widgets",
+  "slider": "News slider",
+  "Seconds between slides (0: the reader moves it)": "Seconds between slides (0: the reader moves it)",
+  "Direction": "Direction",
+  "auto": "Automatic",
+  "ltr": "Left to right",
+  "rtl": "Right to left",
+  "Automatic follows the page direction.": "Automatic follows the page direction."
 }

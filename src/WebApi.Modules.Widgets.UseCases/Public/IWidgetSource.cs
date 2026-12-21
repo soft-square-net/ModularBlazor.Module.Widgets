@@ -13,6 +13,9 @@ public interface IWidgetSource
     /// <summary>The newest posts of a language, all or of a section term; null when Content did not answer.</summary>
     Task<IReadOnlyList<WidgetLink>?> LatestAsync(string language, string? termId, int limit, string? exceptPost, CancellationToken ct);
 
+    /// <summary>The newest posts as slides (with summary and lead image), all or of a section term; null when Content did not answer.</summary>
+    Task<IReadOnlyList<WidgetSlide>?> LatestSlidesAsync(string language, string? termId, int limit, string? exceptPost, CancellationToken ct);
+
     /// <summary>
     /// The posts related to <paramref name="post"/>: Module.Seo's list when it answers with posts; otherwise the newest of
     /// the post's section (<paramref name="section"/>, or of all when it is not given), never the post itself. Null when

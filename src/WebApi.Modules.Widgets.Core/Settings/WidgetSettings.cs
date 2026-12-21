@@ -19,6 +19,10 @@ public sealed partial record WidgetSettings
     public const int MaxLimit = 20;
     /// <summary>The number of posts a list widget shows when its limit is not set.</summary>
     public const int DefaultLimit = 5;
+    /// <summary>A slider: seconds between slides (0 = the reader moves it), and the default.</summary>
+    public const int MaxHold = 60;
+    public const int DefaultHold = 6;
+    public static IReadOnlyList<string> SliderDirections { get; } = ["auto", "ltr", "rtl"];
 
     /// <summary>The widgets of each area, in the order they are shown. An area that is not listed has none.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<Widget>> Areas { get; init; } =
@@ -117,7 +121,7 @@ public sealed record Widget
         ValidateTexts(Title, "title", WidgetSettings.TitleMaxLength, label, problems, singleLine: true);
 
         var options = Options ?? new WidgetOptions();
-        var listing = Type is WidgetTypes.Latest or WidgetTypes.Section or WidgetTypes.Related;
+        var listing = Type is WidgetTypes.Latest or WidgetTypes.Section or WidgetTypes.Related or WidgetTypes.Slider;
         if (Type == WidgetTypes.Related && WidgetAreas.KindOf(area) != WidgetAreas.KindPost)
             problems.Add($"{label}: a related list needs a post, so it belongs in a post area.");
 
@@ -129,6 +133,16 @@ public sealed record Widget
         }
         else if (options.Limit is not null || options.TermId is not null)
             problems.Add($"{label}: a text widget has only text.");
+
+        if (Type == WidgetTypes.Slider)
+        {
+            if (options.Hold is { } hold && (hold < 0 || hold > WidgetSettings.MaxHold))
+                problems.Add($"{label}: the time between slides is 0 to {WidgetSettings.MaxHold} seconds (0: the reader moves it).");
+            if (options.Direction is { } direction && !WidgetSettings.SliderDirections.Contains(direction, StringComparer.Ordinal))
+                problems.Add($"{label}: the direction is one of: {string.Join(", ", WidgetSettings.SliderDirections)}.");
+        }
+        else if (options.Hold is not null || options.Direction is not null)
+            problems.Add($"{label}: only a slider has a time between slides or a direction.");
 
         if (Type == WidgetTypes.Related && options.TermId is not null) problems.Add($"{label}: a related list takes no section term.");
         if (Type == WidgetTypes.Section && string.IsNullOrWhiteSpace(options.TermId)) problems.Add($"{label}: a section widget needs the section term (termId).");
@@ -176,6 +190,12 @@ public sealed record WidgetOptions
 
     /// <summary>The text of a <c>text</c> widget, per language; plain text, a line each paragraph.</summary>
     public IReadOnlyDictionary<string, string>? Text { get; init; }
+
+    /// <summary>A <c>slider</c>: seconds between slides, 0 to 60; 0 means the reader moves it (6 when not set).</summary>
+    public int? Hold { get; init; }
+
+    /// <summary>A <c>slider</c>: <c>auto</c> (follows the page), <c>ltr</c> or <c>rtl</c> (auto when not set).</summary>
+    public string? Direction { get; init; }
 }
 
 /// <summary>Picks a language's text from a per-language map.</summary>

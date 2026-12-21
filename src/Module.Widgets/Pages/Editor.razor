@@ -75,6 +75,27 @@
                   </div>
                 }
               </div>
+              @if (r.IsSlider)
+              {
+                <div class="wd-grid">
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["Seconds between slides (0: the reader moves it)"]</label>
+                    <div class="mud-input-wrapper"><input type="number" min="0" max="60" class="mud-input-slot" @bind="r.Hold" /></div>
+                  </div>
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["Direction"]</label>
+                    <div class="mud-input-wrapper">
+                      <select class="mud-input-slot" @bind="r.Direction">
+                        @foreach (var d in EditorLists.Directions)
+                        {
+                          <option value="@d">@L[d]</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="mud-input-helper-text">@L["Automatic follows the page direction."]</div>
+                  </div>
+                </div>
+              }
               @if (r.Type == "text")
               {
                 <div class="wd-grid">

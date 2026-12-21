@@ -55,5 +55,12 @@
   "Previous": "السابق",
   "Next": "التالي",
   "Version {0}": "النسخة {0}",
-  "Version {0} was saved again as the newest.": "حُفظت النسخة {0} من جديد كأحدث نسخة."
+  "Version {0} was saved again as the newest.": "حُفظت النسخة {0} من جديد كأحدث نسخة.",
+  "slider": "شريط الأخبار",
+  "Seconds between slides (0: the reader moves it)": "ثوانٍ بين الشرائح (0: يحرّكها القارئ)",
+  "Direction": "الاتجاه",
+  "auto": "تلقائي",
+  "ltr": "من اليسار إلى اليمين",
+  "rtl": "من اليمين إلى اليسار",
+  "Automatic follows the page direction.": "التلقائي يتبع اتجاه الصفحة."
 }

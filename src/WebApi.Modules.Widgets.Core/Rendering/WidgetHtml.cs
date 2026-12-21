@@ -7,6 +7,9 @@ namespace soft.square.net.WebApi.Modules.Widgets.Core.Rendering;
 /// <summary>A post a list widget links to: its headline and where its page is (a site path or an https address).</summary>
 public sealed record WidgetLink(string Title, string Href);
 
+/// <summary>A post a <c>slider</c> shows: headline, address, and optionally its summary and lead image.</summary>
+public sealed record WidgetSlide(string Title, string Href, string? Summary = null, string? ImageUrl = null, string? ImageAlt = null);
+
 /// <summary>
 /// Turns a widget into the finished HTML fragment Module.Site puts in a page. Every value is HTML-encoded; there is no
 /// script, no <c>style</c> attribute and no event handler; a link is a site path (<c>/ar/...</c>) or an https address,
@@ -32,6 +35,39 @@ public static class WidgetHtml
         }
         if (items.Length == 0) return null;
         return Box(widget, language, $"<ul>{items}</ul>");
+    }
+
+    /// <summary>
+    /// A <c>slider</c> widget: a list with one item per post (headline, summary, link, image), marked
+    /// <c>data-mud="page-slider"</c> so MudTail turns it into a slideshow. Without script it stays a plain list, which is also
+    /// what crawlers read. There is no inline script or style: the options travel as <c>data-hold</c> and <c>data-direction</c>.
+    /// </summary>
+    public static string? Slider(Widget widget, string language, IEnumerable<WidgetSlide> slides)
+    {
+        var items = new StringBuilder();
+        var index = 0;
+        foreach (var slide in slides)
+        {
+            if (!IsSafeHref(slide.Href)) continue;
+            var title = Clean(slide.Title);
+            if (title.Length == 0) continue;
+            items.Append("<li><h3>").Append(Encode(title)).Append("</h3>");
+            if (Clean(slide.Summary, max: 300) is { Length: > 0 } summary) items.Append("<p>").Append(Encode(summary)).Append("</p>");
+            items.Append("<p><a href=\"").Append(Encode(slide.Href)).Append("\">").Append(Encode(title)).Append("</a></p>");
+            if (IsSafeHref(slide.ImageUrl))
+                items.Append("<img src=\"").Append(Encode(slide.ImageUrl!)).Append("\" alt=\"").Append(Encode(Clean(slide.ImageAlt))).Append("\" loading=\"")
+                     .Append(index == 0 ? "eager" : "lazy").Append("\" decoding=\"async\">");
+            items.Append("</li>");
+            index++;
+        }
+        if (items.Length == 0) return null;
+        var options = widget.Options ?? new WidgetOptions();
+        var hold = Math.Clamp(options.Hold ?? WidgetSettings.DefaultHold, 0, WidgetSettings.MaxHold);
+        var direction = options.Direction is { } d && WidgetSettings.SliderDirections.Contains(d, StringComparer.Ordinal) ? d : "auto";
+        var label = widget.TitleFor(language) is { } t && Clean(t) is { Length: > 0 } c ? c : "";
+        var heading = label.Length > 0 ? $"<h2 class=\"mud-widget-title\">{Encode(label)}</h2>" : "";
+        var aria = label.Length > 0 ? $" aria-label=\"{Encode(label)}\"" : "";
+        return $"<section class=\"mud-widget mud-widget-slider\" data-widget=\"slider\" data-mud=\"page-slider\" data-hold=\"{hold}\" data-direction=\"{direction}\"{aria}>{heading}<ol class=\"mud-anim-fallback\"{aria}>{items}</ol></section>";
     }
 
     /// <summary>A <c>text</c> widget: its heading and one paragraph for each line of the text.</summary>
