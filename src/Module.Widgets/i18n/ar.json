@@ -67,5 +67,12 @@
   "next-matches": "المباريات القادمة",
   "Tournament id (required)": "رقم البطولة (مطلوب)",
   "The id of a published tournament in the Tournament module.": "رقم بطولة منشورة في وحدة البطولات.",
-  "Team id (optional)": "رقم الفريق (اختياري)"
+  "Team id (optional)": "رقم الفريق (اختياري)",
+  "featured-properties": "عقارات مميزة",
+  "latest-properties": "أحدث العقارات",
+  "Purpose (sale or rent, optional)": "الغرض (sale للبيع أو rent للإيجار، اختياري)",
+  "City (optional)": "المدينة (اختياري)",
+  "Property type (optional)": "نوع العقار (اختياري)",
+  "Listing pages address (optional)": "عنوان صفحات العقارات (اختياري)",
+  "Where the site shows the listings, like /ar/properties. Not set: /language/properties.": "المكان الذي يعرض فيه الموقع العقارات، مثل /ar/properties. إن لم يُحدد: /اللغة/properties."
 }

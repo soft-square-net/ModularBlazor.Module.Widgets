@@ -14,6 +14,10 @@ public sealed class WidgetRow
     public string? TermId { get; set; }
     public int? TournamentId { get; set; }
     public int? TeamId { get; set; }
+    public string? Purpose { get; set; }
+    public string? City { get; set; }
+    public string? PropertyType { get; set; }
+    public string? Base { get; set; }
     public int? Hold { get; set; }
     public string? Direction { get; set; }
     public string? TextAr { get; set; }
@@ -26,14 +30,15 @@ public sealed class WidgetRow
     public bool UsesTerm => Type is EditorLists.Latest or EditorLists.Section or EditorLists.Slider;
     public bool IsSlider => Type == EditorLists.Slider;
     public bool IsTournament => Type is EditorLists.Standings or EditorLists.NextMatches;
+    public bool IsProperty => Type is EditorLists.FeaturedProperties or EditorLists.LatestProperties;
     public bool UsesLimit => Type != EditorLists.Text;
 }
 
 /// <summary>The closed lists the server validates against (a test keeps them equal to Core's).</summary>
 public static class EditorLists
 {
-    public const string Latest = "latest", Section = "section", Related = "related", Text = "text", Slider = "slider", Standings = "standings", NextMatches = "next-matches";
-    public static readonly IReadOnlyList<string> Types = [Latest, Section, Related, Text, Slider, Standings, NextMatches];
+    public const string Latest = "latest", Section = "section", Related = "related", Text = "text", Slider = "slider", Standings = "standings", NextMatches = "next-matches", FeaturedProperties = "featured-properties", LatestProperties = "latest-properties";
+    public static readonly IReadOnlyList<string> Types = [Latest, Section, Related, Text, Slider, Standings, NextMatches, FeaturedProperties, LatestProperties];
     public static readonly IReadOnlyList<string> Directions = ["auto", "ltr", "rtl"];
     public static readonly IReadOnlyList<string> Areas =
         ["home.after-list", "home.sidebar", "section.sidebar", "tag.sidebar", "post.sidebar", "post.after-body"];
@@ -106,6 +111,7 @@ public sealed class WidgetsEditor
                 if (row.Type == EditorLists.Related && !area.StartsWith("post.", StringComparison.Ordinal)) problems.Add($"{label}: related posts only fit the post areas.");
                 if (row.UsesLimit && row.Limit is { } l && (l < 1 || l > EditorLists.MaxLimit)) problems.Add($"{label}: the limit is 1 to {EditorLists.MaxLimit}.");
                 if (row.IsTournament && row.TournamentId is not > 0) problems.Add($"{label}: a tournament widget needs the tournament's id.");
+                if (row.IsProperty && row.Purpose is { Length: > 0 } purpose && purpose is not ("sale" or "rent")) problems.Add($"{label}: the purpose is sale or rent.");
                 if (row.IsSlider && row.Hold is { } h && (h < 0 || h > EditorLists.MaxHold)) problems.Add($"{label}: the time between slides is 0 to {EditorLists.MaxHold} seconds.");
                 foreach (var t in new[] { row.TitleAr, row.TitleEn, row.TextAr, row.TextEn })
                     if (t is not null && (t.Contains('<') || t.Contains('>'))) { problems.Add($"{label}: no < or > in texts."); break; }
@@ -130,7 +136,7 @@ public sealed class WidgetsEditor
         {
             Id = w.Id ?? "", Type = w.Type ?? EditorLists.Latest, Enabled = w.Enabled ?? true,
             TitleAr = Get(title, "ar"), TitleEn = Get(title, "en"),
-            Limit = w.Options?.Limit, TermId = w.Options?.TermId, TournamentId = w.Options?.TournamentId, TeamId = w.Options?.TeamId, Hold = w.Options?.Hold, Direction = w.Options?.Direction,
+            Limit = w.Options?.Limit, TermId = w.Options?.TermId, TournamentId = w.Options?.TournamentId, TeamId = w.Options?.TeamId, Purpose = w.Options?.Purpose, City = w.Options?.City, PropertyType = w.Options?.PropertyType, Base = w.Options?.Base, Hold = w.Options?.Hold, Direction = w.Options?.Direction,
             TextAr = Get(text, "ar"), TextEn = Get(text, "en"),
             OtherTitles = title.Where(p => !Own.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value),
             OtherTexts = text.Where(p => !Own.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value),
@@ -148,6 +154,13 @@ public sealed class WidgetsEditor
         {
             if (r.TournamentId is { } tournament) options.TournamentId = tournament;
             if (r.TeamId is { } team) options.TeamId = team;
+        }
+        if (r.IsProperty)
+        {
+            if (!string.IsNullOrWhiteSpace(r.Purpose)) options.Purpose = r.Purpose.Trim();
+            if (!string.IsNullOrWhiteSpace(r.City)) options.City = r.City.Trim();
+            if (!string.IsNullOrWhiteSpace(r.PropertyType)) options.PropertyType = r.PropertyType.Trim();
+            if (!string.IsNullOrWhiteSpace(r.Base)) options.Base = r.Base.Trim();
         }
         if (r.IsSlider)
         {

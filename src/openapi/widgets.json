@@ -518,6 +518,30 @@
             ],
             "format": "int32"
           },
+          "purpose": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "propertyType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "base": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "teamId": {
             "type": [
               "null",

@@ -27,6 +27,8 @@ HTML fragments back. Editors change the widgets as one versioned settings docume
 | `related` | `limit` | Posts related to the page's post: Module.Seo's `/api/seo/related` when it answers with posts, otherwise the newest of the post's section. Only in `post.*` areas |
 | `standings` | `tournamentId`, `teamId`, `limit` | The top `limit` rows of each table of a **published tournament** of the Tournament module (`ModularBlazor.Module.Tournament`), as the module's own finished HTML. Needs `tournamentId`; `teamId` keeps only the table that team is in. Left out when the module is not installed or has nothing to show |
 | `next-matches` | `tournamentId`, `teamId`, `limit` | The next `limit` matches not yet played, of the tournament or of one team. Same source and rules |
+| `featured-properties` | `purpose` (`sale` or `rent`), `city`, `propertyType`, `base`, `limit` (at most 12 shown) | Cards of the **featured** listings on the market of the Real Estate module (`ModularBlazor.Module.RealEstate`), as the module's own finished HTML from `/api/realestate/public/widgets/featured`. `base` is where the site shows the listings (default `/{language}/properties`). Left out when the module is not installed or has nothing to show |
+| `latest-properties` | the same | The newest listings on the market, from `/api/realestate/public/widgets/latest`. Same rules |
 | `text` | `text` per language (at most 1000 characters, plain text: no `<` or `>`) | One paragraph per line |
 
 - **Settings are versioned.** A tenant that never saved is at **version 0**, the starter: a related list in

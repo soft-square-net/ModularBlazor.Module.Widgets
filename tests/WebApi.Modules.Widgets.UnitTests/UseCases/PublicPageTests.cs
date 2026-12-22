@@ -272,4 +272,32 @@ public class PublicPageTests
 
         result.Value.Areas[WidgetAreas.HomeSidebar].Select(w => w.Id).ShouldBe(["w1"]);
     }
+
+    [Fact]
+    public async Task APropertyWidgetAsksTheModuleForItsKindFilterBaseAndLimit()
+    {
+        _source.PropertiesAsync(default!, default!, default!, default, default, default, default, default).ReturnsForAnyArgs(Task.FromResult<string?>("<ul></ul>"));
+        var featured = new Widget { Id = "f1", Type = WidgetTypes.FeaturedProperties, Options = new WidgetOptions { Purpose = "rent", City = "Cairo", PropertyType = "Residential", Base = "/ar/real", Limit = 20 } };
+        var latest = new Widget { Id = "l1", Type = WidgetTypes.LatestProperties };
+        var handler = Handler(Of((WidgetAreas.HomeSidebar, [featured, latest])));
+
+        var result = await handler.Handle(new GetPublicPageQuery("home", null, null, "ar"), Ct);
+
+        result.Value.Areas[WidgetAreas.HomeSidebar].Select(w => w.Id).ShouldBe(["f1", "l1"]);
+        await _source.Received(1).PropertiesAsync("featured", "ar", "/ar/real", "rent", "Cairo", "Residential", 12, Ct); // never more than 12 cards
+        await _source.Received(1).PropertiesAsync("latest", "ar", "/ar/properties", null, null, null, 5, Ct);
+    }
+
+    [Fact]
+    public async Task APropertyWidgetWithNothingToShowIsDroppedAndTheOthersStay()
+    {
+        _source.PropertiesAsync(default!, default!, default!, default, default, default, default, default).ReturnsForAnyArgs(Task.FromResult<string?>(null));
+        LatestReturns(new WidgetLink("خبر", "/ar/a"));
+        var featured = new Widget { Id = "f1", Type = WidgetTypes.FeaturedProperties };
+        var handler = Handler(Of((WidgetAreas.HomeSidebar, [featured, Latest("w1")])));
+
+        var result = await handler.Handle(new GetPublicPageQuery("home", null, null, "ar"), Ct);
+
+        result.Value.Areas[WidgetAreas.HomeSidebar].Select(w => w.Id).ShouldBe(["w1"]);
+    }
 }

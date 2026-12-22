@@ -94,6 +94,14 @@ public sealed class PublicHandlers(WidgetsSettingsReader reader, IWidgetSource s
                     var kind = widget.Type == WidgetTypes.Standings ? "standings" : "next";
                     return WidgetHtml.Tournament(widget, language, await source.TournamentAsync(kind, language, tournament, widget.Options.TeamId, limit, ct));
                 }
+                case WidgetTypes.FeaturedProperties:
+                case WidgetTypes.LatestProperties:
+                {
+                    var o = widget.Options;
+                    var folder = o?.Base ?? $"/{language}/properties";
+                    var kind = widget.Type == WidgetTypes.FeaturedProperties ? "featured" : "latest";
+                    return WidgetHtml.Fragment(widget, language, await source.PropertiesAsync(kind, language, folder, o?.Purpose, o?.City, o?.PropertyType, Math.Min(limit, 12), ct));
+                }
                 case WidgetTypes.Related:
                 {
                     var links = await source.RelatedAsync(language, post, section, limit, ct);

@@ -1172,6 +1172,18 @@ namespace soft.square.net.WebApi.Modules.Widgets.Client
         [System.Text.Json.Serialization.JsonPropertyName("tournamentId")]
         public int? TournamentId { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("purpose")]
+        public string? Purpose { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("city")]
+        public string? City { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("propertyType")]
+        public string? PropertyType { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("base")]
+        public string? Base { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("teamId")]
         public int? TeamId { get; set; } = default!;
 

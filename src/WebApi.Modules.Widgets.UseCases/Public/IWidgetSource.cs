@@ -28,4 +28,10 @@ public interface IWidgetSource
     /// module is not installed, the tournament is not published or has nothing to show.
     /// </summary>
     Task<string?> TournamentAsync(string kind, string language, int tournamentId, int? teamId, int limit, CancellationToken ct);
+
+    /// <summary>
+    /// A fragment of Module.RealEstate for a <c>featured-properties</c> or <c>latest-properties</c> widget (finished HTML cards), or null when
+    /// the module is not installed or has no listing to show. <paramref name="kind"/> is <c>featured</c> or <c>latest</c>.
+    /// </summary>
+    Task<string?> PropertiesAsync(string kind, string language, string folder, string? purpose, string? city, string? propertyType, int limit, CancellationToken ct);
 }

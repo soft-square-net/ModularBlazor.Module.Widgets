@@ -12,5 +12,12 @@
   "next-matches": "Next matches",
   "Tournament id (required)": "Tournament id (required)",
   "The id of a published tournament in the Tournament module.": "The id of a published tournament in the Tournament module.",
-  "Team id (optional)": "Team id (optional)"
+  "Team id (optional)": "Team id (optional)",
+  "featured-properties": "Featured properties",
+  "latest-properties": "Latest properties",
+  "Purpose (sale or rent, optional)": "Purpose (sale or rent, optional)",
+  "City (optional)": "City (optional)",
+  "Property type (optional)": "Property type (optional)",
+  "Listing pages address (optional)": "Listing pages address (optional)",
+  "Where the site shows the listings, like /ar/properties. Not set: /language/properties.": "Where the site shows the listings, like /ar/properties. Not set: /language/properties."
 }

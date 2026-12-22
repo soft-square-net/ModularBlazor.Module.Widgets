@@ -15,6 +15,8 @@ public sealed partial record WidgetSettings
     public const int TitleMaxLength = 100;
     public const int TextMaxLength = 1000;
     public const int TermIdMaxLength = 100;
+    /// <summary>The most characters of a property widget's city, property type or base address.</summary>
+    public const int PropertyOptionMaxLength = 100;
     public const int MinLimit = 1;
     public const int MaxLimit = 20;
     /// <summary>The number of posts a list widget shows when its limit is not set.</summary>
@@ -22,6 +24,10 @@ public sealed partial record WidgetSettings
     /// <summary>A slider: seconds between slides (0 = the reader moves it), and the default.</summary>
     public const int MaxHold = 60;
     public const int DefaultHold = 6;
+    /// <summary>An address of the site: starts with one <c>/</c>, no host, no spaces, quotes, angle brackets, backslashes, queries or fragments; at most 200 characters.</summary>
+    public static bool IsSiteFolder(string? folder) =>
+        folder is { Length: > 1 and <= 200 } && folder[0] == '/' && folder[1] != '/' && folder.All(c => c > ' ' && c is not ('"' or '\'' or '<' or '>' or '\\' or '?' or '#'));
+
     public static IReadOnlyList<string> SliderDirections { get; } = ["auto", "ltr", "rtl"];
 
     /// <summary>The widgets of each area, in the order they are shown. An area that is not listed has none.</summary>
@@ -121,7 +127,7 @@ public sealed record Widget
         ValidateTexts(Title, "title", WidgetSettings.TitleMaxLength, label, problems, singleLine: true);
 
         var options = Options ?? new WidgetOptions();
-        var listing = Type is WidgetTypes.Latest or WidgetTypes.Section or WidgetTypes.Related or WidgetTypes.Slider || WidgetTypes.IsTournament(Type);
+        var listing = Type is WidgetTypes.Latest or WidgetTypes.Section or WidgetTypes.Related or WidgetTypes.Slider || WidgetTypes.IsTournament(Type) || WidgetTypes.IsProperty(Type);
         if (Type == WidgetTypes.Related && WidgetAreas.KindOf(area) != WidgetAreas.KindPost)
             problems.Add($"{label}: a related list needs a post, so it belongs in a post area.");
 
@@ -152,6 +158,18 @@ public sealed record Widget
         }
         else if (options.TournamentId is not null || options.TeamId is not null)
             problems.Add($"{label}: only a tournament widget has a tournament or a team.");
+
+        if (WidgetTypes.IsProperty(Type))
+        {
+            if (options.Purpose is { } purpose && purpose is not ("sale" or "rent")) problems.Add($"{label}: the purpose is sale or rent.");
+            foreach (var (name, value) in new[] { ("city", options.City), ("propertyType", options.PropertyType) })
+                if (value is not null && (value.Length is 0 or > WidgetSettings.PropertyOptionMaxLength || value.Any(char.IsControl) || value.Contains('<') || value.Contains('>')))
+                    problems.Add($"{label}: the {name} is plain text of at most {WidgetSettings.PropertyOptionMaxLength} characters.");
+            if (options.Base is { } folder && !WidgetSettings.IsSiteFolder(folder)) problems.Add($"{label}: the base is an address of the site, like /ar/properties (no host, no spaces or quotes).");
+            if (options.TermId is not null) problems.Add($"{label}: a {Type} widget takes no section term.");
+        }
+        else if (options.Purpose is not null || options.City is not null || options.PropertyType is not null || options.Base is not null)
+            problems.Add($"{label}: only a property widget has a purpose, city, property type or base.");
 
         if (Type == WidgetTypes.Related && options.TermId is not null) problems.Add($"{label}: a related list takes no section term.");
         if (Type == WidgetTypes.Section && string.IsNullOrWhiteSpace(options.TermId)) problems.Add($"{label}: a section widget needs the section term (termId).");
@@ -202,6 +220,18 @@ public sealed record WidgetOptions
 
     /// <summary>A <c>standings</c> or <c>next-matches</c> widget: the tournament's id in Module.Tournament.</summary>
     public int? TournamentId { get; init; }
+
+    /// <summary>A property widget: <c>sale</c> or <c>rent</c>; not set: both.</summary>
+    public string? Purpose { get; init; }
+
+    /// <summary>A property widget narrowed to one city (as the listings spell it); plain text.</summary>
+    public string? City { get; init; }
+
+    /// <summary>A property widget narrowed to one property type (like Residential); plain text.</summary>
+    public string? PropertyType { get; init; }
+
+    /// <summary>A property widget's links go to this address of the site (default <c>/{language}/properties</c>); set it when Site's module-pages prefix differs.</summary>
+    public string? Base { get; init; }
 
     /// <summary>A tournament widget narrowed to one team (its id in Module.Tournament); not set: all teams.</summary>
     public int? TeamId { get; init; }
