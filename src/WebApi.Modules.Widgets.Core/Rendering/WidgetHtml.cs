@@ -74,7 +74,10 @@ public static class WidgetHtml
     /// A <c>standings</c> or <c>next-matches</c> widget: its heading and the fragment Module.Tournament answered (finished,
     /// encoded HTML). A fragment that is empty, too long or holds a script or handler is not used.
     /// </summary>
-    public static string? Tournament(Widget widget, string language, string? fragment)
+    public static string? Tournament(Widget widget, string language, string? fragment) => Fragment(widget, language, fragment);
+
+    /// <summary>A widget whose body is another module's finished HTML (a tournament table, property cards): its heading and the fragment, when it is not empty, too long or unsafe.</summary>
+    public static string? Fragment(Widget widget, string language, string? fragment)
     {
         if (string.IsNullOrWhiteSpace(fragment) || fragment.Length > MaxFragment || Unsafe.IsMatch(fragment)) return null;
         return Box(widget, language, fragment);

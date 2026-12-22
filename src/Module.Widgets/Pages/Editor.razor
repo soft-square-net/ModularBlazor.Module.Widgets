@@ -89,6 +89,28 @@
                   </div>
                 </div>
               }
+              @if (r.IsProperty)
+              {
+                <div class="wd-grid">
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["Purpose (sale or rent, optional)"]</label>
+                    <div class="mud-input-wrapper"><input type="text" class="mud-input-slot" dir="ltr" @bind="r.Purpose" /></div>
+                  </div>
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["City (optional)"]</label>
+                    <div class="mud-input-wrapper"><input type="text" class="mud-input-slot" @bind="r.City" /></div>
+                  </div>
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["Property type (optional)"]</label>
+                    <div class="mud-input-wrapper"><input type="text" class="mud-input-slot" dir="ltr" @bind="r.PropertyType" /></div>
+                  </div>
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["Listing pages address (optional)"]</label>
+                    <div class="mud-input-wrapper"><input type="text" class="mud-input-slot" dir="ltr" @bind="r.Base" /></div>
+                    <div class="mud-input-helper-text">@L["Where the site shows the listings, like /ar/properties. Not set: /language/properties."]</div>
+                  </div>
+                </div>
+              }
               @if (r.IsSlider)
               {
                 <div class="wd-grid">

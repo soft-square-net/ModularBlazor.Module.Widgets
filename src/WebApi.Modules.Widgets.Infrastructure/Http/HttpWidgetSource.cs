@@ -74,6 +74,13 @@ public sealed class HttpWidgetSource(HttpClient http, ITenantContext tenant, IOp
             + $"?lang={Uri.EscapeDataString(language)}&limit={limit.ToString(CultureInfo.InvariantCulture)}"
             + (teamId is { } team ? "&team=" + team.ToString(CultureInfo.InvariantCulture) : ""), ct) is { Html: { Length: > 0 } html } ? html : null;
 
+    public async Task<string?> PropertiesAsync(string kind, string language, string folder, string? purpose, string? city, string? propertyType, int limit, CancellationToken ct) =>
+        await GetAsync<FragmentWire>($"api/realestate/public/widgets/{Uri.EscapeDataString(kind)}"
+            + $"?lang={Uri.EscapeDataString(language)}&base={Uri.EscapeDataString(folder)}&limit={limit.ToString(CultureInfo.InvariantCulture)}"
+            + (purpose is null ? "" : "&purpose=" + Uri.EscapeDataString(purpose))
+            + (city is null ? "" : "&city=" + Uri.EscapeDataString(city))
+            + (propertyType is null ? "" : "&propertyType=" + Uri.EscapeDataString(propertyType)), ct) is { Html: { Length: > 0 } html } ? html : null;
+
     /// <summary>
     /// Seo gives a post's address as Content serves it, without the site's language folder: <c>/ar/…</c> is added unless it
     /// is already there. An https address stays as it is.
