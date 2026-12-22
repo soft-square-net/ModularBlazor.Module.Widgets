@@ -502,6 +502,29 @@
               "string"
             ]
           },
+          "text": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "tournamentId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "teamId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
           "hold": {
             "type": [
               "null",
@@ -514,15 +537,6 @@
               "null",
               "string"
             ]
-          },
-          "text": {
-            "type": [
-              "null",
-              "object"
-            ],
-            "additionalProperties": {
-              "type": "string"
-            }
           }
         }
       },

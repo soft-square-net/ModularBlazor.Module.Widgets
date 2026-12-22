@@ -1166,14 +1166,20 @@ namespace soft.square.net.WebApi.Modules.Widgets.Client
         [System.Text.Json.Serialization.JsonPropertyName("termId")]
         public string? TermId { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("text")]
+        public System.Collections.Generic.IDictionary<string, string>? Text { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("tournamentId")]
+        public int? TournamentId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("teamId")]
+        public int? TeamId { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("hold")]
         public int? Hold { get; set; } = default!;
 
         [System.Text.Json.Serialization.JsonPropertyName("direction")]
         public string? Direction { get; set; } = default!;
-
-        [System.Text.Json.Serialization.JsonPropertyName("text")]
-        public System.Collections.Generic.IDictionary<string, string>? Text { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

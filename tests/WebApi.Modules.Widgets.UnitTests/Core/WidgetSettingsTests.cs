@@ -34,7 +34,7 @@ public class WidgetSettingsTests
         WidgetAreas.ForKind("home").ShouldBe(["home.after-list", "home.sidebar"]);
         WidgetAreas.ForKind("tag").ShouldBe(["tag.sidebar"]);
         WidgetAreas.IsKnown("home.footer").ShouldBeFalse();
-        WidgetTypes.All.ShouldBe(["latest", "section", "related", "text", "slider"]);
+        WidgetTypes.All.ShouldBe(["latest", "section", "related", "text", "slider", "standings", "next-matches"]);
     }
 
     [Fact]
