@@ -70,6 +70,23 @@ public static class WidgetHtml
         return $"<section class=\"mud-widget mud-widget-slider\" data-widget=\"slider\" data-mud=\"page-slider\" data-hold=\"{hold}\" data-direction=\"{direction}\"{aria}>{heading}<ol class=\"mud-anim-fallback\"{aria}>{items}</ol></section>";
     }
 
+    /// <summary>
+    /// A <c>standings</c> or <c>next-matches</c> widget: its heading and the fragment Module.Tournament answered (finished,
+    /// encoded HTML). A fragment that is empty, too long or holds a script or handler is not used.
+    /// </summary>
+    public static string? Tournament(Widget widget, string language, string? fragment)
+    {
+        if (string.IsNullOrWhiteSpace(fragment) || fragment.Length > MaxFragment || Unsafe.IsMatch(fragment)) return null;
+        return Box(widget, language, fragment);
+    }
+
+    /// <summary>The most a module's fragment may hold (characters).</summary>
+    public const int MaxFragment = 20_000;
+
+    private static readonly System.Text.RegularExpressions.Regex Unsafe = new(
+        @"<\s*(script|style|iframe|frame|object|embed|link|meta|base|form|svg|math|template|noscript)\b|<!--|\bon[a-z]+\s*=|(java|vb)script\s*:|data\s*:\s*text/html",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(500));
+
     /// <summary>A <c>text</c> widget: its heading and one paragraph for each line of the text.</summary>
     public static string? Text(Widget widget, string language)
     {

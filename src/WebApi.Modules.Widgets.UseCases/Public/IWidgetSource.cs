@@ -22,4 +22,10 @@ public interface IWidgetSource
     /// neither answered.
     /// </summary>
     Task<IReadOnlyList<WidgetLink>?> RelatedAsync(string language, string? post, string? section, int limit, CancellationToken ct);
+
+    /// <summary>
+    /// A fragment of Module.Tournament for a <c>standings</c> or <c>next-matches</c> widget (finished HTML), or null when the
+    /// module is not installed, the tournament is not published or has nothing to show.
+    /// </summary>
+    Task<string?> TournamentAsync(string kind, string language, int tournamentId, int? teamId, int limit, CancellationToken ct);
 }

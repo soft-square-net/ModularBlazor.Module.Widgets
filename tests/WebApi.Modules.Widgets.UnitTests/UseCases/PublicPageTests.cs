@@ -244,4 +244,32 @@ public class PublicPageTests
         result.IsSuccess.ShouldBeTrue();
         result.Value.Areas.Keys.ShouldContain(WidgetAreas.PostSidebar);
     }
+
+    [Fact]
+    public async Task ATournamentWidgetAsksTheModuleForItsKindTournamentTeamAndLimit()
+    {
+        _source.TournamentAsync(default!, default!, default, default, default, default).ReturnsForAnyArgs(Task.FromResult<string?>("<table></table>"));
+        var standings = new Widget { Id = "s1", Type = WidgetTypes.Standings, Options = new WidgetOptions { TournamentId = 3, Limit = 4 } };
+        var next = new Widget { Id = "n1", Type = WidgetTypes.NextMatches, Options = new WidgetOptions { TournamentId = 3, TeamId = 7 } };
+        var handler = Handler(Of((WidgetAreas.HomeSidebar, [standings, next])));
+
+        var result = await handler.Handle(new GetPublicPageQuery("home", null, null, "ar"), Ct);
+
+        result.Value.Areas[WidgetAreas.HomeSidebar].Select(w => w.Id).ShouldBe(["s1", "n1"]);
+        await _source.Received(1).TournamentAsync("standings", "ar", 3, null, 4, Ct);
+        await _source.Received(1).TournamentAsync("next", "ar", 3, 7, 5, Ct);
+    }
+
+    [Fact]
+    public async Task ATournamentWidgetWithNothingToShowIsDroppedAndTheOthersStay()
+    {
+        _source.TournamentAsync(default!, default!, default, default, default, default).ReturnsForAnyArgs(Task.FromResult<string?>(null));
+        LatestReturns(new WidgetLink("خبر", "/ar/a"));
+        var standings = new Widget { Id = "s1", Type = WidgetTypes.Standings, Options = new WidgetOptions { TournamentId = 3 } };
+        var handler = Handler(Of((WidgetAreas.HomeSidebar, [standings, Latest("w1")])));
+
+        var result = await handler.Handle(new GetPublicPageQuery("home", null, null, "ar"), Ct);
+
+        result.Value.Areas[WidgetAreas.HomeSidebar].Select(w => w.Id).ShouldBe(["w1"]);
+    }
 }

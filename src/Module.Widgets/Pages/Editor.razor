@@ -75,6 +75,20 @@
                   </div>
                 }
               </div>
+              @if (r.IsTournament)
+              {
+                <div class="wd-grid">
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["Tournament id (required)"]</label>
+                    <div class="mud-input-wrapper"><input type="number" min="1" class="mud-input-slot" dir="ltr" @bind="r.TournamentId" /></div>
+                    <div class="mud-input-helper-text">@L["The id of a published tournament in the Tournament module."]</div>
+                  </div>
+                  <div class="mud-input-control">
+                    <label class="mud-input-label">@L["Team id (optional)"]</label>
+                    <div class="mud-input-wrapper"><input type="number" min="1" class="mud-input-slot" dir="ltr" @bind="r.TeamId" /></div>
+                  </div>
+                </div>
+              }
               @if (r.IsSlider)
               {
                 <div class="wd-grid">

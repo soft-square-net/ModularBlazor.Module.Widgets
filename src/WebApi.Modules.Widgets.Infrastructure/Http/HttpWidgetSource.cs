@@ -26,6 +26,8 @@ public sealed class HttpWidgetSource(HttpClient http, ITenantContext tenant, IOp
 
     private sealed record ListWire(List<ListItemWire>? Items);
 
+    private sealed record FragmentWire(string? Html);
+
     private sealed record RelatedWire(string? PublicId, string? Title, string? Url);
 
     public async Task<IReadOnlyList<WidgetLink>?> LatestAsync(string language, string? termId, int limit, string? exceptPost, CancellationToken ct) =>
@@ -66,6 +68,11 @@ public sealed class HttpWidgetSource(HttpClient http, ITenantContext tenant, IOp
         var newest = await LatestAsync(language, section, limit, post, ct);
         return newest is { Count: > 0 } || section is null ? newest : await LatestAsync(language, null, limit, post, ct);
     }
+
+    public async Task<string?> TournamentAsync(string kind, string language, int tournamentId, int? teamId, int limit, CancellationToken ct) =>
+        await GetAsync<FragmentWire>($"api/tournament/public/tournaments/{tournamentId.ToString(CultureInfo.InvariantCulture)}/widgets/{Uri.EscapeDataString(kind)}"
+            + $"?lang={Uri.EscapeDataString(language)}&limit={limit.ToString(CultureInfo.InvariantCulture)}"
+            + (teamId is { } team ? "&team=" + team.ToString(CultureInfo.InvariantCulture) : ""), ct) is { Html: { Length: > 0 } html } ? html : null;
 
     /// <summary>
     /// Seo gives a post's address as Content serves it, without the site's language folder: <c>/ar/…</c> is added unless it

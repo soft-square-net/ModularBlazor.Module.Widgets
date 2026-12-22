@@ -25,6 +25,8 @@ HTML fragments back. Editors change the widgets as one versioned settings docume
 | `latest` | `limit` 1 to 20 (default 5), `termId` (optional) | The newest posts, of all or of one section term; on a post page, never the post itself |
 | `section` | `termId` (required), `limit` | The newest posts of a section term |
 | `related` | `limit` | Posts related to the page's post: Module.Seo's `/api/seo/related` when it answers with posts, otherwise the newest of the post's section. Only in `post.*` areas |
+| `standings` | `tournamentId`, `teamId`, `limit` | The top `limit` rows of each table of a **published tournament** of the Tournament module (`ModularBlazor.Module.Tournament`), as the module's own finished HTML. Needs `tournamentId`; `teamId` keeps only the table that team is in. Left out when the module is not installed or has nothing to show |
+| `next-matches` | `tournamentId`, `teamId`, `limit` | The next `limit` matches not yet played, of the tournament or of one team. Same source and rules |
 | `text` | `text` per language (at most 1000 characters, plain text: no `<` or `>`) | One paragraph per line |
 
 - **Settings are versioned.** A tenant that never saved is at **version 0**, the starter: a related list in

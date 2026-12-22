@@ -87,6 +87,13 @@ public sealed class PublicHandlers(WidgetsSettingsReader reader, IWidgetSource s
                     var slides = await source.LatestSlidesAsync(language, Clean(widget.Options?.TermId), limit, post, ct);
                     return slides is null ? null : WidgetHtml.Slider(widget, language, slides);
                 }
+                case WidgetTypes.Standings:
+                case WidgetTypes.NextMatches:
+                {
+                    if (widget.Options?.TournamentId is not { } tournament) return null;
+                    var kind = widget.Type == WidgetTypes.Standings ? "standings" : "next";
+                    return WidgetHtml.Tournament(widget, language, await source.TournamentAsync(kind, language, tournament, widget.Options.TeamId, limit, ct));
+                }
                 case WidgetTypes.Related:
                 {
                     var links = await source.RelatedAsync(language, post, section, limit, ct);

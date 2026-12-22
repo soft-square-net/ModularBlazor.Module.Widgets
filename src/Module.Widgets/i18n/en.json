@@ -7,5 +7,10 @@
   "auto": "Automatic",
   "ltr": "Left to right",
   "rtl": "Right to left",
-  "Automatic follows the page direction.": "Automatic follows the page direction."
+  "Automatic follows the page direction.": "Automatic follows the page direction.",
+  "standings": "Tournament standings",
+  "next-matches": "Next matches",
+  "Tournament id (required)": "Tournament id (required)",
+  "The id of a published tournament in the Tournament module.": "The id of a published tournament in the Tournament module.",
+  "Team id (optional)": "Team id (optional)"
 }

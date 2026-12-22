@@ -121,7 +121,7 @@ public sealed record Widget
         ValidateTexts(Title, "title", WidgetSettings.TitleMaxLength, label, problems, singleLine: true);
 
         var options = Options ?? new WidgetOptions();
-        var listing = Type is WidgetTypes.Latest or WidgetTypes.Section or WidgetTypes.Related or WidgetTypes.Slider;
+        var listing = Type is WidgetTypes.Latest or WidgetTypes.Section or WidgetTypes.Related or WidgetTypes.Slider || WidgetTypes.IsTournament(Type);
         if (Type == WidgetTypes.Related && WidgetAreas.KindOf(area) != WidgetAreas.KindPost)
             problems.Add($"{label}: a related list needs a post, so it belongs in a post area.");
 
@@ -143,6 +143,15 @@ public sealed record Widget
         }
         else if (options.Hold is not null || options.Direction is not null)
             problems.Add($"{label}: only a slider has a time between slides or a direction.");
+
+        if (WidgetTypes.IsTournament(Type))
+        {
+            if (options.TournamentId is not { } tournament || tournament < 1) problems.Add($"{label}: a {Type} widget needs the tournament (tournamentId, a positive number).");
+            if (options.TeamId is { } team && team < 1) problems.Add($"{label}: the team (teamId) is a positive number.");
+            if (options.TermId is not null) problems.Add($"{label}: a {Type} widget takes no section term.");
+        }
+        else if (options.TournamentId is not null || options.TeamId is not null)
+            problems.Add($"{label}: only a tournament widget has a tournament or a team.");
 
         if (Type == WidgetTypes.Related && options.TermId is not null) problems.Add($"{label}: a related list takes no section term.");
         if (Type == WidgetTypes.Section && string.IsNullOrWhiteSpace(options.TermId)) problems.Add($"{label}: a section widget needs the section term (termId).");
@@ -190,6 +199,12 @@ public sealed record WidgetOptions
 
     /// <summary>The text of a <c>text</c> widget, per language; plain text, a line each paragraph.</summary>
     public IReadOnlyDictionary<string, string>? Text { get; init; }
+
+    /// <summary>A <c>standings</c> or <c>next-matches</c> widget: the tournament's id in Module.Tournament.</summary>
+    public int? TournamentId { get; init; }
+
+    /// <summary>A tournament widget narrowed to one team (its id in Module.Tournament); not set: all teams.</summary>
+    public int? TeamId { get; init; }
 
     /// <summary>A <c>slider</c>: seconds between slides, 0 to 60; 0 means the reader moves it (6 when not set).</summary>
     public int? Hold { get; init; }

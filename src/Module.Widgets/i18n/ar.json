@@ -62,5 +62,10 @@
   "auto": "تلقائي",
   "ltr": "من اليسار إلى اليمين",
   "rtl": "من اليمين إلى اليسار",
-  "Automatic follows the page direction.": "التلقائي يتبع اتجاه الصفحة."
+  "Automatic follows the page direction.": "التلقائي يتبع اتجاه الصفحة.",
+  "standings": "ترتيب البطولة",
+  "next-matches": "المباريات القادمة",
+  "Tournament id (required)": "رقم البطولة (مطلوب)",
+  "The id of a published tournament in the Tournament module.": "رقم بطولة منشورة في وحدة البطولات.",
+  "Team id (optional)": "رقم الفريق (اختياري)"
 }
